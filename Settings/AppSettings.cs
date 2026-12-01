@@ -114,11 +114,13 @@ namespace ProbablyTheLatest.Settings
         public bool CreateDesktopShortcut { get; set; } = true;
 
         [Category("3. Installers"), DisplayName("Copy MSIs locally first"),
-         Description("Copies the build folder's MSIs to the local cache before installing. Installing straight from the share is slower and fails if the network drops.")]
+         Description("Keeps the MSIs on this PC and installs from there. A build already on this PC isn't copied from the share again. " +
+                     "Installing straight from the share is slower and fails if the network drops.")]
         public bool CacheMsis { get; set; } = true;
 
-        [Category("3. Installers"), DisplayName("Builds kept in the local cache")]
-        public int CachedBuildsToKeep { get; set; } = 3;
+        [Category("3. Installers"), DisplayName("Builds kept on this PC"),
+         Description("0 keeps every build until you delete it on the 'On this PC' tab. Otherwise the oldest are removed after a switch.")]
+        public int CachedBuildsToKeep { get; set; }
 
         [Category("3. Installers"), DisplayName("Install timeout (minutes)")]
         public int MsiTimeoutMinutes { get; set; } = 30;
@@ -182,6 +184,13 @@ namespace ProbablyTheLatest.Settings
         [Category("Bridge"), DisplayName("TransactionBridge folder name"),
          Description("Folder inside the version folder holding the TransactionBridge, for example _TransactionBridge.")]
         public string BridgeFolderName { get; set; } = "_TransactionBridge";
+
+        [Category("Bridge"), DisplayName("TransactionBridge installer"),
+         Description("Which MSI in a TransactionBridge build folder holds the Bridge, separated by ; with ! to leave one out. " +
+                     "The Wrapper and the prerequisites are not needed.")]
+        public string BridgeMsiFiles { get; set; } = DefaultBridgeMsiFiles;
+
+        public const string DefaultBridgeMsiFiles = "*.msi; !*Wrapper*; !*Prereq*";
 
         [Category("Bridge"), DisplayName("TransactionBridge folder overrides"),
          Description("One per line: version=other version (27.20=27.19 uses 27.19's TransactionBridge) or version=full folder path. " +

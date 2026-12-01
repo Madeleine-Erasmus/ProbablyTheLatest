@@ -161,8 +161,51 @@ namespace ProbablyTheLatest.Services
                 result.Add(Path.Combine(folder, Path.GetFileName(msi)));
             }
 
-            TrimCache(build.Build, keep, log);
+            if (keep > 0)
+                TrimCache(build.Build, keep, log);
             return result;
+        }
+
+        /// <summary>A build saved on this PC, as a build to install from, or null.</summary>
+        public static BuildInfo LocalBuild(string version, string build)
+        {
+            var all = LocalBuilds();
+            return !string.IsNullOrWhiteSpace(build) ? all.FirstOrDefault(b => b.Build == build.Trim())
+                : all.LastOrDefault(b => b.Version == (version ?? "").Trim());
+        }
+
+        /// <summary>Arch builds saved on this PC (MsiCache\&lt;build&gt;), oldest first.</summary>
+        public static List<BuildInfo> LocalBuilds()
+        {
+            if (!Directory.Exists(CacheFolder))
+                return new List<BuildInfo>();
+            return Directory.GetDirectories(CacheFolder)
+                .Select(d => Version.TryParse(Path.GetFileName(d), out var parsed) && parsed.Revision >= 0
+                    ? new BuildInfo
+                    {
+                        Build = Path.GetFileName(d), Parsed = parsed, Version = BuildCatalog.VersionOf(parsed), Folder = d,
+                        Modified = Directory.GetLastWriteTime(d), IsLocal = true,
+                    }
+                    : null)
+                .Where(b => b != null && Directory.GetFiles(b.Folder, "*.msi", SearchOption.AllDirectories).Length > 0)
+                .OrderBy(b => b.Parsed)
+                .ToList();
+        }
+
+        /// <summary>The app's MSIs in the copy of the build on this PC, or an empty list.</summary>
+        public static List<string> LocalMsis(AppInstaller app, string build)
+        {
+            var folder = Path.Combine(CacheFolder, build);
+            if (!Directory.Exists(folder))
+                return new List<string>();
+            try
+            {
+                return BuildCatalog.FindMsis(app, new BuildInfo { Build = build, Folder = folder, IsLocal = true });
+            }
+            catch (FileNotFoundException)
+            {
+                return new List<string>();
+            }
         }
 
         private static void TrimCache(string current, int keep, Log log)

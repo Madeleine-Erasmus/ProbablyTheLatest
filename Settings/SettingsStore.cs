@@ -70,6 +70,9 @@ namespace ProbablyTheLatest.Settings
                 settings.General.ArchProductName = "ArchG1";
             if (settings.General.ArchProcessNames == "Arch")
                 settings.General.ArchProcessNames = "Arch, ArchG1";
+            // Builds used to be trimmed to 3; now they stay until deleted on the "On this PC" tab.
+            if (settings.General.CachedBuildsToKeep == 3)
+                settings.General.CachedBuildsToKeep = 0;
             // Saved before there was a default Arch install folder.
             if (string.IsNullOrWhiteSpace(settings.General.ArchInstallFolder))
                 settings.General.ArchInstallFolder = GeneralSettings.DefaultArchInstallFolder;

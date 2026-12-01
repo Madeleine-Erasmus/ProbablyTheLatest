@@ -30,7 +30,19 @@ namespace ProbablyTheLatest.Services
                       ?? throw new InvalidOperationException("Pick a database for " + environment.Name + ", or untick 'Write database into Arch.ini'.");
 
                 log.Step((dryRun ? "Preview: " : "") + "Switching to " + environment.Name);
-                var build = BuildCatalog.Resolve(product, environment.Version, environment.Build);
+                BuildInfo build;
+                try
+                {
+                    build = BuildCatalog.Resolve(product, environment.Version, environment.Build);
+                }
+                catch (Exception ex) when (ex is IOException || ex is InvalidOperationException || ex is UnauthorizedAccessException)
+                {
+                    // Share not reachable, or the build is gone from it: a copy on this PC will do.
+                    build = MsiService.LocalBuild(environment.Version, environment.Build);
+                    if (build == null)
+                        throw;
+                    log.Warn(ex.Message + " Using " + build.Build + " saved on this PC.");
+                }
                 log.Info(product.Name + " build " + build.Build + (string.IsNullOrWhiteSpace(environment.Build) ? " (latest " + build.Version + ")" : "") +
                          " from " + build.Folder);
 
@@ -97,9 +109,18 @@ namespace ProbablyTheLatest.Services
 
                     foreach (var step in plan.Where(p => p.Reinstall))
                     {
-                        var msis = BuildCatalog.FindMsis(step.App, build);
-                        if (general.CacheMsis && !dryRun)
-                            msis = MsiService.CacheLocally(build, msis, general.CachedBuildsToKeep, log);
+                        // The copy on this PC first; the build share only when this PC doesn't have it yet.
+                        var msis = general.CacheMsis || build.IsLocal ? MsiService.LocalMsis(step.App, build.Build) : new List<string>();
+                        if (msis.Count > 0)
+                        {
+                            log.Info(step.App.Name + ": using the copy on this PC");
+                        }
+                        else
+                        {
+                            msis = BuildCatalog.FindMsis(step.App, build);
+                            if (general.CacheMsis && !dryRun && !build.IsLocal)
+                                msis = MsiService.CacheLocally(build, msis, general.CachedBuildsToKeep, log);
+                        }
 
                         foreach (var old in step.Installed)
                         {

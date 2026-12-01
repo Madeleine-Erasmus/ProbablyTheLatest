@@ -16,6 +16,9 @@ namespace ProbablyTheLatest.Services
         public string Folder { get; set; }
         public DateTime Modified { get; set; }
 
+        /// <summary>A copy saved on this PC rather than the build share.</summary>
+        public bool IsLocal { get; set; }
+
         public override string ToString() => Build;
     }
 
@@ -159,16 +162,10 @@ namespace ProbablyTheLatest.Services
         /// </summary>
         public static List<string> FindMsis(AppInstaller app, BuildInfo build)
         {
-            var patterns = GeneralSettings.SplitList(app.MsiFiles).ToList();
-            var include = patterns.Where(p => !p.StartsWith("!")).Select(Wildcard).ToList();
-            var exclude = patterns.Where(p => p.StartsWith("!")).Select(p => Wildcard(p.Substring(1))).ToList();
-            if (include.Count == 0)
-                include.Add(Wildcard("*.msi"));
-
             foreach (var option in new[] { SearchOption.TopDirectoryOnly, SearchOption.AllDirectories })
             {
                 var result = Directory.GetFiles(build.Folder, "*.msi", option)
-                                      .Where(f => include.Any(r => r.IsMatch(Path.GetFileName(f))) && !exclude.Any(r => r.IsMatch(Path.GetFileName(f))))
+                                      .Where(f => MatchesFilePatterns(app.MsiFiles, Path.GetFileName(f)))
                                       .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                                       .ToList();
                 if (result.Count > 0)
@@ -176,6 +173,15 @@ namespace ProbablyTheLatest.Services
             }
             throw new FileNotFoundException("No " + app.Name + " MSI matching " + app.MsiFiles + " in " + build.Folder +
                                             ". Check the app on Options > Products.");
+        }
+
+        /// <summary>Patterns separated by ; or , where one starting with ! leaves names out. No patterns: every name.</summary>
+        public static bool MatchesFilePatterns(string patterns, string fileName)
+        {
+            var list = GeneralSettings.SplitList(patterns).ToList();
+            var include = list.Where(p => !p.StartsWith("!")).Select(Wildcard).ToList();
+            var exclude = list.Where(p => p.StartsWith("!")).Select(p => Wildcard(p.Substring(1))).ToList();
+            return (include.Count == 0 || include.Any(r => r.IsMatch(fileName))) && !exclude.Any(r => r.IsMatch(fileName));
         }
 
         private static Regex Wildcard(string pattern) =>

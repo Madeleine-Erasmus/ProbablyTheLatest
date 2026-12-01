@@ -47,6 +47,14 @@ release. The MSI installs to `C:\Program Files\ProbablyTheLatest` with a Start m
 older one. To build it yourself on Windows: build the app in Release, then
 `dotnet build Setup\ProbablyTheLatest.Setup.wixproj -c Release`.
 
+## On this PC
+
+Builds and TransactionBridge builds are copied to this PC the first time an environment needs them, and a switch uses the
+copy on this PC before going to the build share. They stay until you delete them on the **On this PC** tab, so the same
+build is reused for as long as QA tests it. When the build share can't be reached, the newest copy on this PC is used.
+In a TransactionBridge build folder only the TransactionBridge installer is used, not the Wrapper or the prerequisites
+(Options > Products > TransactionBridge installer).
+
 ## Tabs
 
 | Tab | What |
@@ -99,8 +107,8 @@ Everything personal lives in `%LOCALAPPDATA%\ProbablyTheLatest`, never in the re
 | --- | --- |
 | `settings.xml` | Products, implementations, databases, environments and what was last installed. DB passwords are DPAPI encrypted for your Windows login. |
 | `Implementations.xml` | Your editable implementations list. |
-| `BridgeFiles\` | Unpacked TransactionBridge installers, per version. |
-| `MsiCache\` | Local copies of the last few builds' MSIs. |
+| `BridgeFiles\<bridge build>` | TransactionBridge builds copied (or their TransactionBridge installer unpacked) to this PC. |
+| `MsiCache\<build>` | Arch builds' MSIs copied to this PC. |
 | `Logs\` | msiexec logs, one per install, uninstall or extract. |
 | `Environments\` | Each environment's saved Bridge config files. |
 | `Backups\` | Arch.ini, bridge configs and DLLs as they were before the tool replaced them. |

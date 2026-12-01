@@ -72,6 +72,7 @@ namespace ProbablyTheLatest
 
             BuildSwitchTab();
             BuildBuildsTab();
+            BuildLocalTab();
             BuildImplementationsTab();
             BuildDatabasesTab();
             BuildOptionsTab();
@@ -717,6 +718,124 @@ namespace ProbablyTheLatest
                         log.Info("Also installed: " + item + " " + item.ProductCode);
                 }
             });
+        }
+
+        // ---------------------------------------------------------------- On this PC tab
+
+        private ListView _local;
+
+        /// <summary>Builds and TransactionBridge builds saved on this PC, used before the share, kept until deleted here.</summary>
+        private void BuildLocalTab()
+        {
+            var page = new TabPage("On this PC") { Padding = new Padding(8) };
+            _local = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false };
+            _local.Columns.Add("What", 140);
+            _local.Columns.Add("Build", 130);
+            _local.Columns.Add("Contents", 380);
+            _local.Columns.Add("Size", 80, HorizontalAlignment.Right);
+            _local.Columns.Add("Saved", 120);
+            _local.DoubleClick += (s, e) => OpenSelectedLocal();
+
+            page.Controls.Add(_local);
+            page.Controls.Add(new Label
+            {
+                Dock = DockStyle.Top, AutoSize = false, Height = 34, ForeColor = Color.DimGray,
+                Text = "A switch uses these first and only copies from the build share what isn't here yet. They stay until you delete them. " +
+                       "Saved in " + SettingsStore.DataFolder + ".",
+            });
+            page.Controls.Add(MakeRow(MakeButton("Refresh", (s, e) => ShowLocal(), busyAware: false),
+                                      MakeButton("Open folder", (s, e) => OpenSelectedLocal(), busyAware: false),
+                                      MakeButton("Delete", async (s, e) => await DeleteSelectedLocal())));
+            page.Enter += (s, e) => ShowLocal();
+            _tabs.TabPages.Add(page);
+        }
+
+        private void ShowLocal()
+        {
+            _local.BeginUpdate();
+            _local.Items.Clear();
+            try
+            {
+                foreach (var build in Enumerable.Reverse(MsiService.LocalBuilds()))
+                {
+                    var msis = Directory.GetFiles(build.Folder, "*.msi", SearchOption.AllDirectories).Select(Path.GetFileName);
+                    AddLocal(build.Version.Length > 0 ? "Arch " + build.Version : "Arch", build.Build, string.Join(", ", msis), build.Folder, build.Modified);
+                }
+                foreach (var build in Enumerable.Reverse(BridgeFiles.LocalBuilds()))
+                {
+                    var root = Path.Combine(BridgeFiles.ExtractRoot, build.Build);
+                    var dlls = Directory.GetFiles(build.Folder, "TransactionBridge_*.dll").Length;
+                    AddLocal("TransactionBridge", build.Build, dlls + " TransactionBridge DLLs", root, build.Modified);
+                }
+                // Unpacked by older versions of this app, per Arch version.
+                if (Directory.Exists(BridgeFiles.ExtractRoot))
+                    foreach (var folder in Directory.GetDirectories(BridgeFiles.ExtractRoot))
+                    {
+                        var name = Path.GetFileName(folder);
+                        if (name.StartsWith("_") || (Version.TryParse(name, out var v) && v.Revision >= 0))
+                            continue;
+                        foreach (var sub in Directory.GetDirectories(folder))
+                            AddLocal("TransactionBridge (" + name + ")", "", Path.GetFileName(sub), sub, Directory.GetLastWriteTime(sub));
+                    }
+            }
+            catch (Exception ex)
+            {
+                Write("Couldn't list the files on this PC: " + ex.Message, LogKind.Warning);
+            }
+            _local.EndUpdate();
+        }
+
+        private void AddLocal(string what, string build, string contents, string folder, DateTime saved)
+        {
+            long bytes = 0;
+            try
+            {
+                bytes = Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
+            }
+            catch (IOException)
+            {
+                // Size is only for show.
+            }
+            _local.Items.Add(new ListViewItem(new[]
+            {
+                what, build, contents, (bytes / (1024.0 * 1024.0)).ToString("0") + " MB", saved.ToString("yyyy-MM-dd HH:mm"),
+            }) { Tag = folder });
+        }
+
+        private void OpenSelectedLocal()
+        {
+            if (_local.SelectedItems.Count == 0)
+                OpenFolder(SettingsStore.DataFolder);
+            else
+                OpenFolder((string)_local.SelectedItems[0].Tag);
+        }
+
+        private async Task DeleteSelectedLocal()
+        {
+            var folders = _local.SelectedItems.Cast<ListViewItem>().Select(i => (string)i.Tag).ToList();
+            if (folders.Count == 0)
+                return;
+            var names = _local.SelectedItems.Cast<ListViewItem>().Select(i => (i.SubItems[0].Text + " " + i.SubItems[1].Text).Trim());
+            if (MessageBox.Show(this, "Delete from this PC?\r\n\r\n" + string.Join("\r\n", names) +
+                                      "\r\n\r\nThey are copied from the build share again the next time an environment needs them.",
+                                AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+            await RunBusy("Delete", log =>
+            {
+                foreach (var folder in folders)
+                {
+                    try
+                    {
+                        Directory.Delete(folder, recursive: true);
+                        log.Info("Deleted " + folder);
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Warn("Couldn't delete " + folder + ": " + ex.Message);
+                    }
+                }
+            });
+            ShowLocal();
         }
 
         // ---------------------------------------------------------------- Implementations tab
