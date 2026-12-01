@@ -119,7 +119,7 @@ namespace ProbablyTheLatest.Settings
         public bool CacheMsis { get; set; } = true;
 
         [Category("3. Installers"), DisplayName("Builds kept on this PC"),
-         Description("0 keeps every build until you delete it on the 'On this PC' tab. Otherwise the oldest are removed after a switch.")]
+         Description("0 keeps every build until you delete it on the 'Local builds' tab. Otherwise the oldest are removed after a switch.")]
         public int CachedBuildsToKeep { get; set; }
 
         [Category("3. Installers"), DisplayName("Install timeout (minutes)")]

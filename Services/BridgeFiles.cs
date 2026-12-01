@@ -11,7 +11,7 @@ namespace ProbablyTheLatest.Services
     /// _TransactionBridge folder; builds still in testing from a branch of the testing folder (see ResolveTesting). A TransactionBridge build
     /// (TransactionBridge_Imp (Ver 2.22.26083.3) - 2.22.26083.3) is copied once into
     /// %LOCALAPPDATA%\ProbablyTheLatest\BridgeFiles\2.22.26083.3 and used from there until it is deleted on
-    /// the "On this PC" tab. When the build holds the installer rather than the DLLs, only the TransactionBridge
+    /// the "Local builds" tab. When the build holds the installer rather than the DLLs, only the TransactionBridge
     /// MSI (not the Wrapper or the prerequisites) is unpacked: an administrative install, which shows no
     /// device screens and installs nothing.
     /// </summary>

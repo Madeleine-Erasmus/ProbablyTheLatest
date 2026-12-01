@@ -1104,14 +1104,14 @@ namespace ProbablyTheLatest
             });
         }
 
-        // ---------------------------------------------------------------- On this PC tab
+        // ---------------------------------------------------------------- Local builds tab
 
         private ListView _local;
 
         /// <summary>Builds and TransactionBridge builds saved on this PC, used before the share, kept until deleted here.</summary>
         private void BuildLocalTab()
         {
-            var page = new TabPage("On this PC") { Padding = new Padding(8) };
+            var page = new TabPage("Local builds") { Padding = new Padding(8) };
             _local = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false };
             _local.Columns.Add("What", 140);
             _local.Columns.Add("Build", 130);

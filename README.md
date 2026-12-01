@@ -47,10 +47,10 @@ release. The MSI installs to `C:\Program Files\ProbablyTheLatest` with a Start m
 older one. To build it yourself on Windows: build the app in Release, then
 `dotnet build Setup\ProbablyTheLatest.Setup.wixproj -c Release`.
 
-## On this PC
+## Local builds
 
 Builds and TransactionBridge builds are copied to this PC the first time an environment needs them, and a switch uses the
-copy on this PC before going to the build share. They stay until you delete them on the **On this PC** tab, so the same
+copy on this PC before going to the build share. They stay until you delete them on the **Local builds** tab, so the same
 build is reused for as long as QA tests it. When the build share can't be reached, the newest copy on this PC is used.
 In a TransactionBridge build folder only the TransactionBridge installer is used, not the Wrapper or the prerequisites
 (Options > Products > TransactionBridge installer).
