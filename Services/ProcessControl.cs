@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -76,7 +77,51 @@ namespace ProbablyTheLatest.Services
                 info.ExePath = general.ServiceControllerExe.Trim().Trim('"');
             if (info.Folder.Length == 0 && info.ExePath.Length > 0)
                 info.Folder = Path.GetDirectoryName(info.ExePath);
+
+            // Some installs record no folder and no service: use the running service controller's own exe.
+            if (info.Folder.Length == 0)
+            {
+                var running = RunningExe(general.ServiceControllerProcesses());
+                if (running != null)
+                {
+                    info.Folder = Path.GetDirectoryName(running);
+                    if (info.ExePath.Length == 0)
+                        info.ExePath = running;
+                }
+            }
+
+            // Remembered from when it was running, so it is still known after the switch closes it.
+            if (info.Folder.Length > 0)
+                general.KnownServiceControllerFolder = info.Folder;
+            else if (!string.IsNullOrWhiteSpace(general.KnownServiceControllerFolder) && Directory.Exists(general.KnownServiceControllerFolder))
+                info.Folder = general.KnownServiceControllerFolder;
             return info;
+        }
+
+        /// <summary>The exe path of the first running process with one of these names, or null.</summary>
+        private static string RunningExe(IEnumerable<string> processNames)
+        {
+            foreach (var name in processNames)
+            {
+                foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(name)))
+                {
+                    try
+                    {
+                        var path = process.MainModule?.FileName;
+                        if (!string.IsNullOrEmpty(path))
+                            return path;
+                    }
+                    catch (Exception)
+                    {
+                        // Access denied or exited: try the next one.
+                    }
+                    finally
+                    {
+                        process.Dispose();
+                    }
+                }
+            }
+            return null;
         }
 
         public static void StopAll(GeneralSettings general, Log log, bool dryRun)

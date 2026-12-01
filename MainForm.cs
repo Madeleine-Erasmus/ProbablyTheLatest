@@ -377,6 +377,8 @@ namespace ProbablyTheLatest
             else
             {
                 Add("Build", (env.Product + " " + env.Version).Trim() + (string.IsNullOrWhiteSpace(env.Build) ? ", latest build" : ", build " + env.Build));
+                var apps = env.AppsFor(_settings.FindProduct(env.Product));
+                Add("Installs", apps.Count == 0 ? "nothing" : string.Join(", ", apps.Select(a => a.Name)));
                 foreach (var choice in env.Chosen())
                 {
                     var impl = _settings.FindImplementation(choice.Implementation);
@@ -697,12 +699,18 @@ namespace ProbablyTheLatest
             {
                 foreach (var product in _settings.Products)
                 {
-                    var installed = MsiService.FindInstalled(product.InstalledProductNames);
-                    if (installed.Count == 0)
-                        log.Info(product.Name + ": nothing installed matches " + product.InstalledProductNames);
-                    foreach (var item in installed)
-                        log.Info(product.Name + ": " + item + " " + item.ProductCode +
-                                 (string.IsNullOrEmpty(item.InstallLocation) ? "" : " in " + item.InstallLocation));
+                    foreach (var app in product.EffectiveApps())
+                    {
+                        var installed = MsiService.FindInstalled(app.InstalledNames);
+                        if (installed.Count == 0)
+                            log.Info(app.Name + ": nothing installed matches " + app.InstalledNames);
+                        foreach (var item in installed)
+                            log.Info(app.Name + ": " + item + " " + item.ProductCode +
+                                     (string.IsNullOrEmpty(item.InstallLocation) ? "" : " in " + item.InstallLocation));
+                    }
+                    // Everything else that looks like Arch, to spot names the apps don't match yet.
+                    foreach (var item in MsiService.FindInstalled("*Arch*, *Spinnaker*, *PLU*, *Stacker*"))
+                        log.Info("Also installed: " + item + " " + item.ProductCode);
                 }
             });
         }

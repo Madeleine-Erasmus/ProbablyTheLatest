@@ -54,6 +54,15 @@ namespace ProbablyTheLatest.Services
                 (scInstalled.Count == 0 ? "not installed" : string.Join(", ", scInstalled.Select(a => a.DisplayVersion))) + ", " + scState,
                 scInstalled.Count == 0 ? StatusKind.Attention : sc.Status == ServiceControllerStatus.Running || consoleRunning ? StatusKind.Good : StatusKind.Neutral));
 
+            // Other apps of the products (PLU tool, Stacker), when installed.
+            foreach (var app in settings.Products.SelectMany(p => p.Apps)
+                         .Where(a => !AppSettings.Same(a.Name, AppInstaller.Arch) && !AppSettings.Same(a.Name, AppInstaller.ServiceController)))
+            {
+                var found = MsiService.FindInstalled(app.InstalledNames);
+                if (found.Count > 0)
+                    lines.Add(new StatusLine(app.Name, string.Join(", ", found.Select(a => a.DisplayVersion)), StatusKind.Neutral));
+            }
+
             var state = settings.Installed.FirstOrDefault(s => !string.IsNullOrEmpty(s.Build));
             if (state != null)
                 lines.Add(new StatusLine("Last switch",

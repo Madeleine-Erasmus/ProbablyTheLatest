@@ -42,8 +42,13 @@ namespace ProbablyTheLatest.Settings
         private static void Upgrade(AppSettings settings)
         {
             foreach (var product in settings.Products)
+            {
                 if (product.InstalledProductNames == "ArchG1*")
                     product.InstalledProductNames = new Product().InstalledProductNames;
+                // Before apps, every MSI in the build folder was installed (PLU tool and Stacker too).
+                if (product.Apps.Count == 0 && product.Name == "Arch" && product.MsiPattern == "*.msi")
+                    product.Apps = Product.DefaultApps();
+            }
             if (settings.General.ServiceControllerExe == "ArchG1UIServiceController.exe")
                 settings.General.ServiceControllerExe = "";
         }

@@ -10,6 +10,7 @@ namespace ProbablyTheLatest.Settings
             {
                 Name = "Arch",
                 BuildShareFolder = @"\\archsvr1\Apps\Arch\Update",
+                Apps = Product.DefaultApps(),
             });
 
             // Implementations come from Implementations.xml (see ImplementationStore).

@@ -138,6 +138,10 @@ namespace ProbablyTheLatest.Settings
          Editor(typeof(MultilineStringEditor), typeof(UITypeEditor))]
         public string BridgeCommonFiles { get; set; } = DefaultCommonFiles;
 
+        /// <summary>The service controller folder last found, for installs that record none (see ProcessControl).</summary>
+        [Browsable(false)]
+        public string KnownServiceControllerFolder { get; set; } = "";
+
         public const string DefaultCommonFiles =
             "TransactionBridge_Common.dll\r\nTransactionBridge_Configuration.exe\r\nzxing.dll\r\nAMHClientDNF.dll\r\nBouncyCastle.Crypto.dll";
 
@@ -194,6 +198,53 @@ namespace ProbablyTheLatest.Settings
         [Category("Install"), DisplayName("Extra MSI properties"),
          Description("Added to the msiexec install command, for example INSTALLDIR=\"C:\\Arch\".")]
         public string InstallProperties { get; set; } = "";
+
+        [Category("Install"), DisplayName("Apps"),
+         Description("The installers in a build folder, for example Arch, Service controller, PLU tool and Stacker. Each environment " +
+                     "ticks the ones it installs, so only those MSIs are copied, uninstalled and installed. When empty, " +
+                     "'MSI files' and 'Installed product names' above are used as one app.")]
+        public List<AppInstaller> Apps { get; set; } = new List<AppInstaller>();
+
+        /// <summary>The apps, or the old single MSI pattern as one app when none are set up.</summary>
+        public List<AppInstaller> EffectiveApps() =>
+            Apps.Count > 0 ? Apps
+                : new List<AppInstaller> { new AppInstaller { Name = Name, MsiFiles = MsiPattern, InstalledNames = InstalledProductNames, InstallProperties = InstallProperties, InstallByDefault = true } };
+
+        public static List<AppInstaller> DefaultApps() => new List<AppInstaller>
+        {
+            new AppInstaller { Name = AppInstaller.Arch, MsiFiles = "*.msi; !*PLU*; !*Stacker*; !*Service*Controller*", InstalledNames = "Arch", InstallByDefault = true },
+            new AppInstaller { Name = AppInstaller.ServiceController, MsiFiles = "*Service*Controller*.msi", InstalledNames = "ArchG1 Service Controller", InstallByDefault = true },
+            new AppInstaller { Name = "PLU tool", MsiFiles = "*PLU*.msi", InstalledNames = "*PLU*" },
+            new AppInstaller { Name = "Stacker", MsiFiles = "*Stacker*.msi", InstalledNames = "*Stacker*" },
+        };
+
+        public override string ToString() => Name;
+    }
+
+    /// <summary>One installer in a build folder, for example Arch or the PLU tool.</summary>
+    public class AppInstaller
+    {
+        public const string Arch = "Arch";
+        public const string ServiceController = "Service controller";
+
+        [Category("App"), Description("For example Arch, Service controller, PLU tool or Stacker. " +
+                                      "\"Arch\" and \"Service controller\" get the Bridge implementations.")]
+        public string Name { get; set; } = "New app";
+
+        [Category("App"), DisplayName("MSI files"),
+         Description("File patterns of its MSIs in the build folder, separated by ; . A pattern starting with ! leaves files out, " +
+                     "for example *.msi; !*PLU* is every MSI except the PLU tool.")]
+        public string MsiFiles { get; set; } = "";
+
+        [Category("App"), DisplayName("Installed names"),
+         Description("Its name in Apps and features (comma separated, * wildcards allowed). What matches is uninstalled before installing.")]
+        public string InstalledNames { get; set; } = "";
+
+        [Category("App"), DisplayName("Extra MSI properties")]
+        public string InstallProperties { get; set; } = "";
+
+        [Category("App"), DisplayName("Ticked for new environments")]
+        public bool InstallByDefault { get; set; }
 
         public override string ToString() => Name;
     }
@@ -339,6 +390,18 @@ namespace ProbablyTheLatest.Settings
          Description("A specific build such as 27.20.26240.1, or empty for the latest build of the version."),
          TypeConverter(typeof(BuildNameConverter))]
         public string Build { get; set; } = "";
+
+        /// <summary>The product's apps this environment installs. Empty: the ones ticked for new environments.</summary>
+        [Browsable(false)]
+        [XmlArray("Apps"), XmlArrayItem("App")]
+        public List<string> Apps { get; set; } = new List<string>();
+
+        public List<AppInstaller> AppsFor(Product product)
+        {
+            var all = product?.EffectiveApps() ?? new List<AppInstaller>();
+            return Apps.Count == 0 ? all.Where(a => a.InstallByDefault).ToList()
+                                   : all.Where(a => Apps.Any(n => AppSettings.Same(n, a.Name))).ToList();
+        }
 
         /// <summary>One implementation per type, for example Fiscal = Zimra and EFT = Adyen.</summary>
         [Browsable(false)]

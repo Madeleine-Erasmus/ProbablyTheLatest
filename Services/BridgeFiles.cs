@@ -25,35 +25,47 @@ namespace ProbablyTheLatest.Services
             if (withDlls != null)
                 return withDlls;
 
-            var msi = Directory.GetFiles(bridge, "*.msi", SearchOption.AllDirectories)
-                               .OrderByDescending(File.GetLastWriteTimeUtc)
-                               .FirstOrDefault()
-                      ?? throw new FileNotFoundException("No TransactionBridge DLLs or installer in " + bridge + ".");
+            // The folder can hold more than one installer (the TransactionBridge Wrapper as well as the Bridge itself):
+            // unpack each once and use the one with the most implementations.
+            var msis = Directory.GetFiles(bridge, "*.msi", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).ToList();
+            if (msis.Count == 0)
+                throw new FileNotFoundException("No TransactionBridge DLLs or installer in " + bridge + ".");
 
-            // One folder per installer file and date, so a new Bridge build is unpacked again.
-            var stamp = File.GetLastWriteTimeUtc(msi).ToString("yyyyMMddHHmmss");
-            var target = Path.Combine(ExtractRoot, version, Path.GetFileNameWithoutExtension(msi) + "_" + stamp);
-            var extracted = Directory.Exists(target) ? FolderWithImplementations(target, SearchOption.AllDirectories) : null;
-            if (extracted != null)
+            string best = null;
+            var bestCount = 0;
+            foreach (var msi in msis)
             {
-                log.Info("TransactionBridge files: " + extracted);
-                return extracted;
+                // One folder per installer file and date, so a new Bridge build is unpacked again.
+                var stamp = File.GetLastWriteTimeUtc(msi).ToString("yyyyMMddHHmmss");
+                var target = Path.Combine(ExtractRoot, version, Path.GetFileNameWithoutExtension(msi) + "_" + stamp);
+                if (!Directory.Exists(target))
+                {
+                    if (dryRun)
+                    {
+                        log.Info("Would unpack " + msi + " to " + target);
+                        best = best ?? target;
+                        continue;
+                    }
+                    var local = Path.Combine(ExtractRoot, "_download", Path.GetFileName(msi));
+                    Directory.CreateDirectory(Path.GetDirectoryName(local));
+                    File.Copy(msi, local, overwrite: true);
+                    MsiService.Extract(local, target, general.MsiTimeoutMinutes, log);
+                    File.Delete(local);
+                }
+
+                var folder = FolderWithImplementations(target, SearchOption.AllDirectories);
+                var count = folder == null ? 0 : Directory.GetFiles(folder, "TransactionBridge_*.dll").Length;
+                if (count > bestCount)
+                {
+                    best = folder;
+                    bestCount = count;
+                }
             }
 
-            if (dryRun)
-            {
-                log.Info("Would unpack " + msi + " to " + target);
-                return target;
-            }
-
-            var local = Path.Combine(ExtractRoot, "_download", Path.GetFileName(msi));
-            Directory.CreateDirectory(Path.GetDirectoryName(local));
-            File.Copy(msi, local, overwrite: true);
-            MsiService.Extract(local, target, general.MsiTimeoutMinutes, log);
-            File.Delete(local);
-
-            return FolderWithImplementations(target, SearchOption.AllDirectories)
-                   ?? throw new FileNotFoundException("Unpacked " + msi + " but found no TransactionBridge_*.dll in " + target + ".");
+            if (best == null)
+                throw new FileNotFoundException("Unpacked the installers in " + bridge + " but found no TransactionBridge_*.dll.");
+            log.Info("TransactionBridge files: " + best + (bestCount > 0 ? " (" + bestCount + " TransactionBridge DLLs)" : ""));
+            return best;
         }
 
         /// <summary>The folder holding the most TransactionBridge_*.dll files, or null.</summary>

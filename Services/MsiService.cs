@@ -140,7 +140,12 @@ namespace ProbablyTheLatest.Services
                 var relative = sourceFolder.Length > build.Folder.Length ? sourceFolder.Substring(build.Folder.Length).TrimStart('\\') : "";
                 var folder = Path.Combine(target, relative);
                 Directory.CreateDirectory(folder);
-                foreach (var file in Directory.GetFiles(sourceFolder))
+                // An MSI in its own sub folder may need the files next to it. One that shares the build folder
+                // with other installers (PLU tool, Stacker) only brings its external cabinets, if any.
+                var ownFolder = !string.Equals(sourceFolder.TrimEnd('\\'), build.Folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+                var files = ownFolder ? Directory.GetFiles(sourceFolder)
+                    : new[] { msi }.Concat(Directory.GetFiles(sourceFolder, "*.cab")).ToArray();
+                foreach (var file in files)
                 {
                     var destination = Path.Combine(folder, Path.GetFileName(file));
                     if (File.Exists(destination) && new FileInfo(destination).Length == new FileInfo(file).Length &&

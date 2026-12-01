@@ -29,6 +29,8 @@ namespace ProbablyTheLatest
         private readonly ComboBox _product = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
         private readonly ComboBox _version = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 120 };
         private readonly ComboBox _build = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 200 };
+        private readonly FlowLayoutPanel _apps = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+        private List<string> _appsWanted;
 
         // Step 2
         private readonly Dictionary<string, ComboBox> _types = new Dictionary<string, ComboBox>(StringComparer.OrdinalIgnoreCase);
@@ -163,8 +165,13 @@ namespace ProbablyTheLatest
             AddField(table, "Product", _product);
             AddField(table, "Version", _version, "the ArchV folder on the build share, for example 27.20");
             AddField(table, "Build", _build, "the latest build each time, or pin one");
+            AddField(table, "Install", _apps);
 
-            _product.SelectedIndexChanged += (s, e) => FillVersions();
+            _product.SelectedIndexChanged += (s, e) =>
+            {
+                FillVersions();
+                FillApps();
+            };
             _version.TextChanged += (s, e) => FillBuilds();
             return table;
         }
@@ -296,8 +303,10 @@ namespace ProbablyTheLatest
         private void LoadFrom(QaEnvironment env)
         {
             _name.Text = _editing ? env.Name : "";
+            _appsWanted = env.AppsFor(_settings.FindProduct(env.Product)).Select(a => a.Name).ToList();
             _product.SelectedItem = _settings.FindProduct(env.Product)?.Name ?? _product.Items.Cast<string>().FirstOrDefault();
             FillVersions();
+            FillApps();
             _version.Text = env.Version ?? "";
             FillBuilds();
             _build.Text = string.IsNullOrWhiteSpace(env.Build) ? LatestText : env.Build;
@@ -334,6 +343,26 @@ namespace ProbablyTheLatest
                     _version.Items.Add(version);
             _version.Text = text;
         }
+
+        /// <summary>A tick per app of the product: Arch, Service controller, PLU tool, Stacker.</summary>
+        private void FillApps()
+        {
+            var product = _settings.FindProduct(_product.SelectedItem as string);
+            var ticked = _apps.Controls.Count > 0
+                ? _apps.Controls.OfType<CheckBox>().Where(c => c.Checked).Select(c => c.Text).ToList()
+                : _appsWanted ?? new List<string>();
+            _apps.Controls.Clear();
+            if (product == null)
+                return;
+            foreach (var app in product.EffectiveApps())
+                _apps.Controls.Add(new CheckBox
+                {
+                    Text = app.Name, AutoSize = true, Margin = new Padding(3, 5, 12, 3),
+                    Checked = ticked.Count == 0 ? app.InstallByDefault : ticked.Any(t => AppSettings.Same(t, app.Name)),
+                });
+        }
+
+        private List<string> TickedApps() => _apps.Controls.OfType<CheckBox>().Where(c => c.Checked).Select(c => c.Text).ToList();
 
         private void FillBuilds()
         {
@@ -475,6 +504,8 @@ namespace ProbablyTheLatest
                         return "Pick a product. Products are set up on Options.";
                     if (_version.Text.Trim().Length == 0)
                         return "Fill in the version, for example 27.20.";
+                    if (_apps.Controls.Count > 0 && TickedApps().Count == 0)
+                        return "Tick at least one thing to install, for example Arch.";
                     return null;
                 case 2:
                     if (_addNew.Checked)
@@ -499,6 +530,7 @@ namespace ProbablyTheLatest
             env.Product = _product.SelectedItem as string ?? "";
             env.Version = _version.Text.Trim();
             env.Build = _build.Text.Trim() == LatestText ? "" : _build.Text.Trim();
+            env.Apps = TickedApps();
             foreach (var pair in _types)
                 env.Set(pair.Key, pair.Value.SelectedItem as string == NoneText ? "" : pair.Value.SelectedItem as string);
             env.Database = _addNew.Checked ? _dbName.Text.Trim() : (_savedDb.SelectedItem as string == NoneText ? "" : _savedDb.SelectedItem as string ?? "");
@@ -515,6 +547,7 @@ namespace ProbablyTheLatest
             var lines = new List<string>
             {
                 env.Name + ": " + env.Product + " " + env.Version + ", " + (env.Build.Length == 0 ? "latest build" : "build " + env.Build),
+                "Installs: " + (env.Apps.Count == 0 ? "nothing" : string.Join(", ", env.Apps)),
                 env.Chosen().Any() ? "Bridge: " + env.DescribeBridge() : "Bridge: no implementations",
                 env.Database.Length > 0 ? "Database: " + env.Database + (_addNew.Checked ? " (new)" : "") : "Database: Arch.ini is left alone",
                 "Reinstall: " + Describe(env.Reinstall).ToLowerInvariant() + ". Service controller: " + Describe(env.StartServiceController).ToLowerInvariant() + ".",

@@ -35,64 +35,91 @@ namespace ProbablyTheLatest.Services
                          " from " + build.Folder);
 
                 var state = settings.InstalledFor(product.Name);
-                var installed = MsiService.FindInstalled(product.InstalledProductNames);
-                var alreadyThere = installed.Count > 0 && state.Build == build.Build &&
-                                   installed.Any(p => MsiService.VersionMatches(p.DisplayVersion, build.Build));
-                if (installed.Count == 0)
-                    log.Info("Installed now: no " + product.Name + " found");
-                foreach (var item in installed)
-                    log.Info("Installed now: " + item);
+                var apps = environment.AppsFor(product);
+                if (apps.Count == 0)
+                    throw new InvalidOperationException(environment.Name + " installs no apps. Edit it and tick at least one in step 1.");
+                var usesArch = apps.Any(a => AppSettings.Same(a.Name, AppInstaller.Arch)) || product.Apps.Count == 0;
+                var usesServiceController = apps.Any(a => AppSettings.Same(a.Name, AppInstaller.ServiceController)) || product.Apps.Count == 0;
 
-                var reinstall = environment.Reinstall == ReinstallMode.Always ||
-                                (environment.Reinstall == ReinstallMode.WhenDifferent && !alreadyThere);
-                if (environment.Reinstall == ReinstallMode.Never && !alreadyThere)
-                    log.Warn("Reinstall is set to Never, but " + build.Build + " doesn't look installed.");
-                if (!reinstall && alreadyThere)
+                // Per app: what is installed now, and whether it needs installing.
+                var plan = new List<(AppInstaller App, List<InstalledProduct> Installed, bool Reinstall)>();
+                foreach (var app in apps)
+                {
+                    var installed = MsiService.FindInstalled(app.InstalledNames);
+                    var there = installed.Any(p => MsiService.VersionMatches(p.DisplayVersion, build.Build));
+                    if (installed.Count == 0)
+                        log.Info(app.Name + ": not installed");
+                    foreach (var item in installed)
+                        log.Info(app.Name + ": " + item + " installed");
+                    var again = environment.Reinstall == ReinstallMode.Always || (environment.Reinstall == ReinstallMode.WhenDifferent && !there);
+                    if (environment.Reinstall == ReinstallMode.Never && !there)
+                        log.Warn(app.Name + ": reinstall is set to Never, but " + build.Build + " doesn't look installed.");
+                    plan.Add((app, installed, again));
+                }
+                var reinstall = plan.Any(p => p.Reinstall);
+                if (!reinstall)
                     log.Info(build.Build + " is already installed, so only the DLLs and Arch.ini change.");
+
+                // Look the service controller up while it may still be running: some installs only show their folder that way.
+                ServiceControllerFolder(general);
 
                 log.Step("Closing Arch and the service controller");
                 ProcessControl.StopAll(general, log, dryRun);
 
+                var undone = false;
                 if (reinstall)
                 {
-                    log.Step("Reinstalling " + product.Name + " " + build.Build);
-                    var msis = BuildCatalog.FindMsis(product, build);
-                    if (general.CacheMsis && !dryRun)
-                        msis = MsiService.CacheLocally(build, msis, general.CachedBuildsToKeep, log);
+                    log.Step("Installing " + build.Build + ": " + string.Join(", ", plan.Where(p => p.Reinstall).Select(p => p.App.Name)));
 
                     // Put back files the last implementation replaced first, so the uninstall removes a clean install.
-                    ImplementationService.Undo(state, log, dryRun);
-                    foreach (var old in installed)
+                    if (plan.Any(p => p.Reinstall && (AppSettings.Same(p.App.Name, AppInstaller.Arch) || AppSettings.Same(p.App.Name, AppInstaller.ServiceController) || product.Apps.Count == 0)))
                     {
-                        if (dryRun)
-                            log.Info("Would uninstall " + old + " " + old.ProductCode);
-                        else
-                            MsiService.Uninstall(old, general.MsiTimeoutMinutes, log);
+                        ImplementationService.Undo(state, log, dryRun);
+                        undone = true;
                     }
 
-                    foreach (var msi in msis)
+                    foreach (var step in plan.Where(p => p.Reinstall))
                     {
-                        if (dryRun)
-                            log.Info("Would install " + msi + (string.IsNullOrWhiteSpace(product.InstallProperties) ? "" : " " + product.InstallProperties));
-                        else
-                            MsiService.Install(msi, product.InstallProperties, general.MsiTimeoutMinutes, log);
+                        var msis = BuildCatalog.FindMsis(step.App, build);
+                        if (general.CacheMsis && !dryRun)
+                            msis = MsiService.CacheLocally(build, msis, general.CachedBuildsToKeep, log);
+
+                        foreach (var old in step.Installed)
+                        {
+                            if (dryRun)
+                                log.Info("Would uninstall " + old + " " + old.ProductCode);
+                            else
+                                MsiService.Uninstall(old, general.MsiTimeoutMinutes, log);
+                        }
+
+                        var properties = (product.InstallProperties + " " + step.App.InstallProperties).Trim();
+                        foreach (var msi in msis)
+                        {
+                            if (dryRun)
+                                log.Info("Would install " + msi + (properties.Length == 0 ? "" : " " + properties));
+                            else
+                                MsiService.Install(msi, properties, general.MsiTimeoutMinutes, log);
+                        }
                     }
 
                     if (!dryRun)
                     {
                         state.Build = build.Build;
-                        state.Implementation = "";
-                        state.CopiedFiles.Clear();
+                        if (undone)
+                        {
+                            state.Implementation = "";
+                            state.CopiedFiles.Clear();
+                        }
                         state.When = DateTime.Now;
                     }
                 }
 
                 var archFolder = ArchFolder(general);
                 var scFolder = ServiceControllerFolder(general);
-                if (implementations.Count > 0 && environment.CopyImplementation)
+                if (implementations.Count > 0 && environment.CopyImplementation && (usesArch || usesServiceController))
                 {
                     log.Step("Copying " + string.Join(", ", implementations.Select(i => i.Name)) + " DLLs");
-                    if (!reinstall)
+                    if (!undone)
                         ImplementationService.Undo(state, log, dryRun);
 
                     var bridgeFolder = BuildCatalog.BridgeFolder(product, build.Version);
@@ -106,10 +133,21 @@ namespace ProbablyTheLatest.Services
                         if (implementation != common)
                             log.Info(implementation.Name + " from " + source);
                         var targets = new List<CopyTarget>();
-                        if (implementation.CopyToArch)
+                        if (implementation.CopyToArch && usesArch)
                             targets.Add(new CopyTarget("Arch", archFolder));
-                        if (implementation.CopyToServiceController)
-                            targets.Add(new CopyTarget("Service controller", scFolder));
+                        if (implementation.CopyToServiceController && usesServiceController)
+                        {
+                            if (string.IsNullOrWhiteSpace(scFolder))
+                            {
+                                if (implementation == common)
+                                    log.Warn("Couldn't find the service controller's folder, so it gets no DLLs. Start it once (Start as service), " +
+                                             "or set its install folder on Options, and switch again.");
+                            }
+                            else
+                            {
+                                targets.Add(new CopyTarget("Service controller", scFolder));
+                            }
+                        }
                         if (!dryRun || Directory.Exists(source))
                             ImplementationService.Copy(implementation, source, targets, general.ReplaceExistingDependencies, state, log, dryRun);
                     }
@@ -117,13 +155,15 @@ namespace ProbablyTheLatest.Services
                         state.Implementation = string.Join(", ", implementations.Select(i => i.Name));
                 }
 
-                if (chosen.Count > 0)
+                if (chosen.Count > 0 && (usesArch || usesServiceController))
                 {
                     log.Step("Setting the implementations in TransactionBridgeConfig.xml");
                     foreach (var choice in chosen)
                     {
-                        BridgeConfigService.SetImplementation("Arch", general.ArchConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
-                        BridgeConfigService.SetImplementation("Service controller", general.ServiceControllerConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
+                        if (usesArch)
+                            BridgeConfigService.SetImplementation("Arch", general.ArchConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
+                        if (usesServiceController)
+                            BridgeConfigService.SetImplementation("Service controller", general.ServiceControllerConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
                     }
 
                     var configFiles = implementations.Select(i => i.ConfigFileName).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
@@ -146,13 +186,13 @@ namespace ProbablyTheLatest.Services
                         IniService.ApplyDatabase(db, ownIni, log, dryRun);
                 }
 
-                if (environment.StartServiceController != ServiceControllerStart.None)
+                if (environment.StartServiceController != ServiceControllerStart.None && usesServiceController)
                 {
                     log.Step("Starting the service controller " + (environment.StartServiceController == ServiceControllerStart.Console ? "as a console" : "as a service"));
                     ProcessControl.Start(environment.StartServiceController, general, log, dryRun);
                 }
 
-                if (general.CreateDesktopShortcut && !dryRun)
+                if (general.CreateDesktopShortcut && usesServiceController && !dryRun)
                 {
                     try
                     {

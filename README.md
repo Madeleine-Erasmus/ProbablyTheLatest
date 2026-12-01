@@ -5,8 +5,10 @@ interactive Bridge install:
 
 1. Finds the build on the build share (`\\archsvr1\Apps\Arch\Update\ArchV.27.20\ArchG1 (Ver 27.20.26261.1) - 27.20.26261.1`). It uses the latest build of the version, or a specific older build.
 2. Closes Arch and the service controller, and stops its Windows service if one is set.
-3. Uninstalls the installed Arch and silently installs the build's MSI(s) (`msiexec /qn`, with a log per install).
-   This is skipped when that build is already installed, so switching implementation or database takes seconds.
+3. For each app the environment installs (Arch, Service controller, PLU tool, Stacker), uninstalls the installed one and
+   silently installs the build's MSI (`msiexec /qn`, with a log per install). Only those MSIs are copied and installed.
+   An app that already has that build is skipped, so switching implementation or database takes seconds. The apps and
+   their MSI file patterns are on Options > Products > Apps; an environment can install just the PLU tool or the Stacker.
 4. Copies the DLLs of every implementation the environment uses (one per type: Fiscal, EFT, Airtime and so on), plus the
    Bridge common files, from the version's TransactionBridge files into the Arch and service controller install folders.
    Files it replaces are backed up and put back on the next switch.
@@ -74,8 +76,9 @@ components are the files it installs. For example, Zimra installs `TransactionBr
 - `TransactionBridge_*` files are always copied. Other DLLs (Newtonsoft.Json and so on) are only copied when the folder
   doesn't have them yet, so Arch keeps its own version. Options > "Replace DLLs that are already there" changes that.
 
-The files come from `{bridgefiles}`: the version's `_TransactionBridge` folder on the share. If that folder holds the installer
-rather than the DLLs, it is unpacked once with an administrative install (`msiexec /a`), which shows no device screens and installs
+The files come from `{bridgefiles}`: the version's `_TransactionBridge` folder on the share. If that folder holds installers
+rather than the DLLs, each is unpacked once and the one with the most TransactionBridge DLLs is used (so the TransactionBridge
+Wrapper installer is passed over). Unpacking is with an administrative install (`msiexec /a`), which shows no device screens and installs
 nothing, into `%LOCALAPPDATA%\ProbablyTheLatest\BridgeFiles`.
 
 ## TransactionBridge folder

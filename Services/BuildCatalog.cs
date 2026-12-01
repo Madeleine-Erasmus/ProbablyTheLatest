@@ -128,23 +128,32 @@ namespace ProbablyTheLatest.Services
         }
 
         /// <summary>The MSIs to install from a build folder, in pattern order then by name.</summary>
-        public static List<string> FindMsis(Product product, BuildInfo build)
+        /// <summary>
+        /// The app's MSIs in the build folder (sub folders when the top folder has none). Patterns are
+        /// separated by ; and one starting with ! leaves files out.
+        /// </summary>
+        public static List<string> FindMsis(AppInstaller app, BuildInfo build)
         {
-            var patterns = GeneralSettings.SplitList(product.MsiPattern).DefaultIfEmpty("*.msi").ToList();
-            var result = new List<string>();
+            var patterns = GeneralSettings.SplitList(app.MsiFiles).ToList();
+            var include = patterns.Where(p => !p.StartsWith("!")).Select(Wildcard).ToList();
+            var exclude = patterns.Where(p => p.StartsWith("!")).Select(p => Wildcard(p.Substring(1))).ToList();
+            if (include.Count == 0)
+                include.Add(Wildcard("*.msi"));
+
             foreach (var option in new[] { SearchOption.TopDirectoryOnly, SearchOption.AllDirectories })
             {
-                foreach (var pattern in patterns)
-                    result.AddRange(Directory.GetFiles(build.Folder, pattern, option)
-                                             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                                             .Where(f => !result.Contains(f, StringComparer.OrdinalIgnoreCase)));
+                var result = Directory.GetFiles(build.Folder, "*.msi", option)
+                                      .Where(f => include.Any(r => r.IsMatch(Path.GetFileName(f))) && !exclude.Any(r => r.IsMatch(Path.GetFileName(f))))
+                                      .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                                      .ToList();
                 if (result.Count > 0)
-                    break;
+                    return result;
             }
-
-            if (result.Count == 0)
-                throw new FileNotFoundException("No MSI matching " + product.MsiPattern + " in " + build.Folder + ".");
-            return result;
+            throw new FileNotFoundException("No " + app.Name + " MSI matching " + app.MsiFiles + " in " + build.Folder +
+                                            ". Check the app on Options > Products.");
         }
+
+        private static Regex Wildcard(string pattern) =>
+            new Regex("^" + Regex.Escape(pattern.Trim()).Replace("\\*", ".*").Replace("\\?", ".") + "$", RegexOptions.IgnoreCase);
     }
 }
