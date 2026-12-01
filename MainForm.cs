@@ -73,7 +73,6 @@ namespace ProbablyTheLatest
             BuildMyPcTab();
             BuildSwitchTab();
             BuildUpgradeTab();
-            BuildBuildsTab();
             BuildLocalTab();
             BuildImplementationsTab();
             BuildDatabasesTab();
@@ -1083,53 +1082,7 @@ namespace ProbablyTheLatest
             UpdateSummary();
         }
 
-        // ---------------------------------------------------------------- Builds tab
-
-        private ComboBox _buildProduct;
-        private ListView _builds;
-
-        private void BuildBuildsTab()
-        {
-            var page = new TabPage("Builds") { Padding = new Padding(8) };
-            _buildProduct = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
-            _buildProduct.SelectedIndexChanged += (s, e) => ShowBuilds();
-
-            _builds = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false };
-            _builds.Columns.Add("Version", 80);
-            _builds.Columns.Add("Build", 140);
-            _builds.Columns.Add("Date", 130);
-            _builds.Columns.Add("Folder", 600);
-            _builds.DoubleClick += (s, e) => UseSelectedBuild();
-
-            page.Controls.Add(_builds);
-            page.Controls.Add(MakeRow(MakeLabel("Product"), _buildProduct,
-                                      MakeButton("Refresh", async (s, e) => await ScanBuilds(quiet: false)),
-                                      MakeButton("Use for current environment", (s, e) => UseSelectedBuild()),
-                                      MakeButton("Show installed", async (s, e) => await ShowInstalled())));
-            _tabs.TabPages.Add(page);
-            FillBuildProducts();
-        }
-
-        private void FillBuildProducts()
-        {
-            var selected = (_buildProduct.SelectedItem as Product)?.Name;
-            _buildProduct.Items.Clear();
-            foreach (var product in _settings.Products)
-                _buildProduct.Items.Add(product);
-            var target = _settings.FindProduct(selected) ?? _settings.Products.FirstOrDefault();
-            if (target != null)
-                _buildProduct.SelectedItem = target;
-        }
-
-        private void ShowBuilds()
-        {
-            _builds.BeginUpdate();
-            _builds.Items.Clear();
-            if (_buildProduct.SelectedItem is Product product)
-                foreach (var build in Enumerable.Reverse(BuildCatalog.Cached(product)))
-                    _builds.Items.Add(new ListViewItem(new[] { build.Version, build.Build, build.Modified.ToString("yyyy-MM-dd HH:mm"), build.Folder }) { Tag = build });
-            _builds.EndUpdate();
-        }
+        // ---------------------------------------------------------------- Builds on the share
 
         private async Task ScanBuilds(bool quiet)
         {
@@ -1147,43 +1100,6 @@ namespace ProbablyTheLatest
                     {
                         log.Warn(product.Name + ": " + ex.Message);
                     }
-                }
-            });
-            ShowBuilds();
-        }
-
-        private void UseSelectedBuild()
-        {
-            var env = CurrentEnvironment;
-            if (env == null || _builds.SelectedItems.Count == 0 || !(_buildProduct.SelectedItem is Product product))
-                return;
-            var build = (BuildInfo)_builds.SelectedItems[0].Tag;
-            env.Product = product.Name;
-            env.Version = build.Version;
-            env.Build = build.Build;
-            ShowDetails();
-            SaveSettings();
-            Write(env.Name + " now uses " + product.Name + " " + build.Build + ".", LogKind.Info);
-        }
-
-        private async Task ShowInstalled()
-        {
-            await RunBusy("Show installed", log =>
-            {
-                foreach (var product in _settings.Products)
-                {
-                    foreach (var app in product.EffectiveApps())
-                    {
-                        var installed = MsiService.FindInstalled(app.InstalledNames);
-                        if (installed.Count == 0)
-                            log.Info(app.Name + ": nothing installed matches " + app.InstalledNames);
-                        foreach (var item in installed)
-                            log.Info(app.Name + ": " + item + " " + item.ProductCode +
-                                     (string.IsNullOrEmpty(item.InstallLocation) ? "" : " in " + item.InstallLocation));
-                    }
-                    // Everything else that looks like Arch, to spot names the apps don't match yet.
-                    foreach (var item in MsiService.FindInstalled("*Arch*, *Spinnaker*, *PLU*, *Stacker*"))
-                        log.Info("Also installed: " + item + " " + item.ProductCode);
                 }
             });
         }
@@ -1592,7 +1508,7 @@ namespace ProbablyTheLatest
             generalPage.Controls.Add(generalGrid);
 
             var productPage = new TabPage("Products and build shares") { Padding = new Padding(6) };
-            MakeListEditor(productPage, _settings.Products, () => new Product(), p => p.Name, (p, n) => p.Name = n, FillBuildProducts);
+            MakeListEditor(productPage, _settings.Products, () => new Product(), p => p.Name, (p, n) => p.Name = n, () => { });
 
             inner.TabPages.Add(generalPage);
             inner.TabPages.Add(productPage);
