@@ -114,10 +114,13 @@ namespace ProbablyTheLatest.Services
         /// The TransactionBridge builds in the version's TransactionBridge folder, oldest first: sub folders such as
         /// "TransactionBridge_Imp (Ver 2.22.26083.3) - 2.22.26083.3". Empty when the folder holds no build folders.
         /// </summary>
-        public static List<BuildInfo> BridgeBuilds(Product product, string version)
+        public static List<BuildInfo> BridgeBuilds(Product product, string version) =>
+            BuildsIn(product, BridgeFolder(product, version));
+
+        /// <summary>Build folders such as "TransactionBridge_Imp (Ver 2.22.26083.3) - 2.22.26083.3" in a folder, oldest first.</summary>
+        public static List<BuildInfo> BuildsIn(Product product, string folder)
         {
-            var folder = BridgeFolder(product, version);
-            if (!Directory.Exists(folder))
+            if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
                 return new List<BuildInfo>();
             var pattern = new Regex(product.BuildFolderPattern, RegexOptions.IgnoreCase);
             var result = new List<BuildInfo>();
@@ -134,6 +137,21 @@ namespace ProbablyTheLatest.Services
             }
             return result.OrderBy(b => b.Parsed).ToList();
         }
+
+        /// <summary>The branch folders in the TransactionBridge testing folder (Trunk, Trunk.DNF, Trunk.V002.021...), newest first.</summary>
+        public static List<string> TestingBranches(GeneralSettings general)
+        {
+            var root = (general.BridgeTestingFolder ?? "").Trim();
+            if (root.Length == 0 || !Directory.Exists(root))
+                return new List<string>();
+            return Directory.GetDirectories(root)
+                            .OrderByDescending(Directory.GetLastWriteTime)
+                            .Select(Path.GetFileName)
+                            .ToList();
+        }
+
+        public static string TestingFolder(GeneralSettings general, string branch) =>
+            Path.Combine((general.BridgeTestingFolder ?? "").Trim(), (branch ?? "").Trim());
 
         private static string DefaultBridgeFolder(Product product, string version) =>
             Path.Combine(product.BuildShareFolder ?? "", (product.VersionFolderName ?? "{version}").Replace("{version}", version), product.BridgeFolderName ?? "");

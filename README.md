@@ -55,11 +55,31 @@ build is reused for as long as QA tests it. When the build share can't be reache
 In a TransactionBridge build folder only the TransactionBridge installer is used, not the Wrapper or the prerequisites
 (Options > Products > TransactionBridge installer).
 
+## Upgrade
+
+The **Upgrade** tab changes what is installed now without picking another environment:
+
+- **Upgrade Arch** reinstalls the apps that are installed (Arch, service controller, PLU tool, Stacker) with the latest build
+  of a version, or a build you pick, and copies the environment's Bridge DLLs back. Arch.ini is left alone.
+- **Upgrade TransactionBridge** only replaces the Bridge DLLs of the environment's implementations, from a released build or
+  from a build still in testing. Arch isn't reinstalled.
+
+Tick "Also save what I pick here in the environment" to make the next switch use the same build.
+
+## TransactionBridge builds in testing
+
+Bridge builds that aren't released yet are in `\\devsvr4\Releases\Testing\TransactionBridge_Imp`, one folder per branch
+(Trunk, Trunk.DNF, Trunk.V002.021...). Step 2 of the setup window and the Upgrade tab can take the Bridge from a branch
+instead of the released builds. A branch with build folders works like the released ones. A branch that holds the files
+themselves is named by the time of its newest DLL, so a new drop in the same folder is copied again. The folder can be
+changed on Options > Paths > "TransactionBridge testing folder".
+
 ## Tabs
 
 | Tab | What |
 | --- | --- |
 | Switch environment | Shows what's installed and running on this PC, and whether a newer build is out. Start the service controller as a console or a service, or stop it. Pick an environment, see its details, and Switch or Preview. Help me set up an environment, Edit, Copy and Delete. Configure the Bridge. |
+| Upgrade | Upgrade the installed Arch to the latest build, or only the TransactionBridge, from a released or testing build. |
 | Builds | Every build found on the share, newest first. Double-click one to pin the current environment to it. "Show installed" lists what Windows has installed. |
 | Implementations | Every Bridge implementation: its files, its types, its name in TransactionBridgeConfig.xml and its own config file. **Check files** shows which are found for the current environment's version. |
 | Databases | Server, database, login, branch and workstation. Use "Test connection" to check one. |
@@ -108,6 +128,7 @@ Everything personal lives in `%LOCALAPPDATA%\ProbablyTheLatest`, never in the re
 | `settings.xml` | Products, implementations, databases, environments and what was last installed. DB passwords are DPAPI encrypted for your Windows login. |
 | `Implementations.xml` | Your editable implementations list. |
 | `BridgeFiles\<bridge build>` | TransactionBridge builds copied (or their TransactionBridge installer unpacked) to this PC. |
+| `BridgeFiles\Testing\<branch>\<build>` | TransactionBridge builds in testing copied to this PC. |
 | `MsiCache\<build>` | Arch builds' MSIs copied to this PC. |
 | `Logs\` | msiexec logs, one per install, uninstall or extract. |
 | `Environments\` | Each environment's saved Bridge config files. |

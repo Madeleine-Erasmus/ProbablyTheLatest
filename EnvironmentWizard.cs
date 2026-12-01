@@ -34,6 +34,9 @@ namespace ProbablyTheLatest
 
         // Step 2
         private const string SameAsArchText = "Same as Arch";
+        private const string ReleasedText = "Released builds";
+        private const string TestingPrefix = "Testing: ";
+        private readonly ComboBox _bridgeSource = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
         private readonly ComboBox _bridgeVersion = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 200 };
         private readonly Label _bridgeVersionHint = new Label { AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(6, 7, 3, 3) };
         private readonly ComboBox _bridgeBuild = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 200 };
@@ -191,7 +194,12 @@ namespace ProbablyTheLatest
             var versionRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
             versionRow.Controls.Add(_bridgeVersion);
             versionRow.Controls.Add(_bridgeVersionHint);
+            AddField(bridgeRow, "TransactionBridge from", _bridgeSource, "released builds, or a branch in " + _settings.General.BridgeTestingFolder);
             AddField(bridgeRow, "Arch version", versionRow);
+            _bridgeSource.Items.Add(ReleasedText);
+            _bridgeSource.SelectedIndex = 0;
+            _bridgeSource.DropDown += (s, e) => FillBridgeSources();
+            _bridgeSource.SelectedIndexChanged += (s, e) => ShowBridgeVersionHint();
             AddField(bridgeRow, "TransactionBridge build", _bridgeBuild, "the newest TransactionBridge_Imp build each time, or pin one");
             _bridgeVersion.DropDown += (s, e) => FillBridgeVersions();
             _bridgeVersion.TextChanged += (s, e) => ShowBridgeVersionHint();
@@ -330,6 +338,11 @@ namespace ProbablyTheLatest
             _build.Text = string.IsNullOrWhiteSpace(env.Build) ? LatestText : env.Build;
             _bridgeVersion.Text = string.IsNullOrWhiteSpace(env.BridgeVersion) ? SameAsArchText : env.BridgeVersion;
             _bridgeBuild.Text = string.IsNullOrWhiteSpace(env.BridgeBuild) ? LatestText : env.BridgeBuild;
+            _bridgeSource.Items.Clear();
+            _bridgeSource.Items.Add(ReleasedText);
+            if (!string.IsNullOrWhiteSpace(env.BridgeTestingBranch))
+                _bridgeSource.Items.Add(TestingPrefix + env.BridgeTestingBranch.Trim());
+            _bridgeSource.SelectedIndex = _bridgeSource.Items.Count - 1;
 
             foreach (var pair in _types)
             {
@@ -401,9 +414,41 @@ namespace ProbablyTheLatest
             _bridgeVersion.Text = string.IsNullOrWhiteSpace(text) ? SameAsArchText : text;
         }
 
+        /// <summary>The testing branches are read from the share only when the list is opened.</summary>
+        private void FillBridgeSources()
+        {
+            var selected = _bridgeSource.SelectedItem as string ?? ReleasedText;
+            try
+            {
+                var branches = BuildCatalog.TestingBranches(_settings.General);
+                _bridgeSource.Items.Clear();
+                _bridgeSource.Items.Add(ReleasedText);
+                foreach (var branch in branches)
+                    _bridgeSource.Items.Add(TestingPrefix + branch);
+                if (!_bridgeSource.Items.Contains(selected))
+                    _bridgeSource.Items.Add(selected);
+                _bridgeSource.SelectedItem = selected;
+            }
+            catch (Exception)
+            {
+                // Testing folder not reachable: keep what is there.
+            }
+        }
+
+        /// <summary>The testing branch picked, or empty for released builds.</summary>
+        private string TestingBranch() =>
+            _bridgeSource.SelectedItem is string source && source.StartsWith(TestingPrefix) ? source.Substring(TestingPrefix.Length).Trim() : "";
+
         /// <summary>Shows which _TransactionBridge folder "Same as Arch" means (27.20 borrows 27.19's).</summary>
         private void ShowBridgeVersionHint()
         {
+            var branch = TestingBranch();
+            _bridgeVersion.Enabled = branch.Length == 0;
+            if (branch.Length > 0)
+            {
+                _bridgeVersionHint.Text = "not used: " + BuildCatalog.TestingFolder(_settings.General, branch);
+                return;
+            }
             var product = _settings.FindProduct(_product.SelectedItem as string);
             var version = BridgeVersion();
             if (product == null || version.Length == 0)
@@ -426,8 +471,13 @@ namespace ProbablyTheLatest
             try
             {
                 if (product != null)
-                    foreach (var build in Enumerable.Reverse(BuildCatalog.BridgeBuilds(product, BridgeVersion())))
+                {
+                    var branch = TestingBranch();
+                    var builds = branch.Length > 0 ? BridgeFiles.TestingBuilds(product, _settings.General, branch)
+                                                   : BuildCatalog.BridgeBuilds(product, BridgeVersion());
+                    foreach (var build in Enumerable.Reverse(builds))
                         _bridgeBuild.Items.Add(build.Build);
+                }
             }
             catch (Exception)
             {
@@ -607,6 +657,7 @@ namespace ProbablyTheLatest
             env.Apps = TickedApps();
             env.BridgeBuild = _bridgeBuild.Text.Trim() == LatestText ? "" : _bridgeBuild.Text.Trim();
             env.BridgeVersion = _bridgeVersion.Text.Trim() == SameAsArchText ? "" : _bridgeVersion.Text.Trim();
+            env.BridgeTestingBranch = TestingBranch();
             foreach (var pair in _types)
                 env.Set(pair.Key, pair.Value.SelectedItem as string == NoneText ? "" : pair.Value.SelectedItem as string);
             env.Database = _addNew.Checked ? _dbName.Text.Trim() : (_savedDb.SelectedItem as string == NoneText ? "" : _savedDb.SelectedItem as string ?? "");
@@ -625,8 +676,7 @@ namespace ProbablyTheLatest
                 env.Name + ": " + env.Product + " " + env.Version + ", " + (env.Build.Length == 0 ? "latest build" : "build " + env.Build),
                 "Installs: " + (env.Apps.Count == 0 ? "nothing" : string.Join(", ", env.Apps)),
                 (env.Chosen().Any() ? "Bridge: " + env.DescribeBridge() : "Bridge: no implementations") +
-                    ", TransactionBridge from Arch " + (env.BridgeVersion.Length == 0 ? env.Version : env.BridgeVersion) +
-                    (env.BridgeBuild.Length == 0 ? " (newest build)" : " build " + env.BridgeBuild),
+                    ", TransactionBridge " + env.DescribeBridgeSource(),
                 env.Database.Length > 0 ? "Database: " + env.Database + (_addNew.Checked ? " (new)" : "") : "Database: Arch.ini is left alone",
                 "Reinstall: " + Describe(env.Reinstall).ToLowerInvariant() + ". Service controller: " + Describe(env.StartServiceController).ToLowerInvariant() + ".",
             };

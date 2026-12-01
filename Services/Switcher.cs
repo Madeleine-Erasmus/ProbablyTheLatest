@@ -18,13 +18,10 @@ namespace ProbablyTheLatest.Services
                 var general = settings.General;
                 var product = settings.FindProduct(environment.Product)
                               ?? throw new InvalidOperationException("Pick a product for " + environment.Name + ".");
-                var chosen = environment.Chosen().Select(c => new
-                {
-                    c.Type,
-                    Implementation = settings.FindImplementation(c.Implementation)
-                                     ?? throw new InvalidOperationException(c.Type + " implementation " + c.Implementation + " isn't set up on the Implementations tab."),
-                }).ToList();
-                var implementations = chosen.Select(c => c.Implementation).Distinct().ToList();
+                // Checks the implementations before anything changes.
+                foreach (var c in environment.Chosen())
+                    if (settings.FindImplementation(c.Implementation) == null)
+                        throw new InvalidOperationException(c.Type + " implementation " + c.Implementation + " isn't set up on the Implementations tab.");
                 var db = !environment.WriteDatabase ? null
                     : settings.FindDb(environment.Database)
                       ?? throw new InvalidOperationException("Pick a database for " + environment.Name + ", or untick 'Write database into Arch.ini'.");
@@ -152,67 +149,7 @@ namespace ProbablyTheLatest.Services
                     }
                 }
 
-                var archFolder = ArchFolder(general);
-                var scFolder = ServiceControllerFolder(general);
-                if (implementations.Count > 0 && environment.CopyImplementation && (usesArch || usesServiceController))
-                {
-                    log.Step("Copying " + string.Join(", ", implementations.Select(i => i.Name)) + " DLLs");
-                    if (!undone)
-                        ImplementationService.Undo(state, log, dryRun);
-
-                    var bridgeFolder = BuildCatalog.BridgeFolder(product, environment.BridgeVersionFor(build.Version));
-                    log.Info("TransactionBridge from " + bridgeFolder);
-                    string bridgeFiles = null;
-                    var common = new Implementation { Name = "Bridge common files", Files = general.BridgeCommonFiles };
-                    foreach (var implementation in new[] { common }.Concat(implementations))
-                    {
-                        if (implementation.UsesBridgeFiles && bridgeFiles == null)
-                            bridgeFiles = BridgeFiles.Resolve(product, environment.BridgeVersionFor(build.Version), environment.BridgeBuild, general, log, dryRun);
-                        var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build, bridgeFolder, bridgeFiles ?? "");
-                        if (implementation != common)
-                            log.Info(implementation.Name + " from " + source);
-                        var targets = new List<CopyTarget>();
-                        if (implementation.CopyToArch && usesArch)
-                            targets.Add(new CopyTarget("Arch", archFolder));
-                        if (implementation.CopyToServiceController && usesServiceController)
-                        {
-                            if (string.IsNullOrWhiteSpace(scFolder))
-                            {
-                                if (implementation == common)
-                                    log.Warn("Couldn't find the service controller's folder, so it gets no DLLs. Start it once (Start as service), " +
-                                             "or set its install folder on Options, and switch again.");
-                            }
-                            else
-                            {
-                                targets.Add(new CopyTarget("Service controller", scFolder));
-                            }
-                        }
-                        if (!dryRun || Directory.Exists(source))
-                            ImplementationService.Copy(implementation, source, targets, general.ReplaceExistingDependencies, state, log, dryRun);
-                    }
-                    if (!dryRun)
-                        state.Implementation = string.Join(", ", implementations.Select(i => i.Name));
-                }
-
-                if (chosen.Count > 0 && (usesArch || usesServiceController))
-                {
-                    log.Step("Setting the implementations in TransactionBridgeConfig.xml");
-                    foreach (var choice in chosen)
-                    {
-                        if (usesArch)
-                            BridgeConfigService.SetImplementation("Arch", general.ArchConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
-                        if (usesServiceController)
-                            BridgeConfigService.SetImplementation("Service controller", general.ServiceControllerConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
-                    }
-
-                    var configFiles = implementations.Select(i => i.ConfigFileName).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
-                    if (configFiles.Count > 0)
-                    {
-                        log.Step("Implementation config files");
-                        foreach (var missing in BridgeConfigService.PrepareConfigFiles(environment.Name, configFiles, general, log, dryRun))
-                            log.Warn(missing + " isn't set up yet. Click 'Configure bridge' after the switch to create it.");
-                    }
-                }
+                CopyBridge(environment, settings, product, build.Version, build.Build, state, usesArch, usesServiceController, undone, log, dryRun);
 
                 if (db != null)
                 {
@@ -254,6 +191,162 @@ namespace ProbablyTheLatest.Services
                 if (!dryRun)
                     log.Error("Stopped. Steps before this one were applied.");
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Replaces only the TransactionBridge DLLs of what is installed now, from where the environment says
+        /// (a released build or a testing branch). Arch isn't reinstalled and Arch.ini isn't touched.
+        /// </summary>
+        public static bool UpgradeBridge(QaEnvironment environment, AppSettings settings, Log log, bool dryRun)
+        {
+            try
+            {
+                var general = settings.General;
+                var product = settings.FindProduct(environment.Product)
+                              ?? throw new InvalidOperationException("Pick a product for " + environment.Name + ".");
+                if (!environment.Chosen().Any())
+                    throw new InvalidOperationException(environment.Name + " uses no implementations, so there are no Bridge DLLs to copy. Edit it and pick them in step 2.");
+                foreach (var c in environment.Chosen())
+                    if (settings.FindImplementation(c.Implementation) == null)
+                        throw new InvalidOperationException(c.Type + " implementation " + c.Implementation + " isn't set up on the Implementations tab.");
+
+                var (archInstalled, scInstalled) = InstalledApps(product);
+                if (!archInstalled && !scInstalled)
+                    throw new InvalidOperationException("Neither Arch nor the service controller is installed. Switch to an environment first.");
+
+                var state = settings.InstalledFor(product.Name);
+                var installedBuild = InstalledBuild(product, settings);
+                var buildVersion = System.Version.TryParse(installedBuild, out var parsed) ? BuildCatalog.VersionOf(parsed) : environment.Version;
+
+                log.Step((dryRun ? "Preview: " : "") + "Upgrading the TransactionBridge for " + environment.Name +
+                         (installedBuild.Length > 0 ? " on " + product.Name + " " + installedBuild : ""));
+                ServiceControllerFolder(general);
+                log.Step("Closing Arch and the service controller");
+                ProcessControl.StopAll(general, log, dryRun);
+
+                CopyBridge(environment, settings, product, buildVersion, installedBuild, state, archInstalled, scInstalled, undone: false, log, dryRun);
+                if (!dryRun)
+                    state.When = DateTime.Now;
+
+                if (environment.StartServiceController != ServiceControllerStart.None && scInstalled)
+                {
+                    log.Step("Starting the service controller " + (environment.StartServiceController == ServiceControllerStart.Console ? "as a console" : "as a service"));
+                    ProcessControl.Start(environment.StartServiceController, general, log, dryRun);
+                }
+                log.Ok(dryRun ? "Preview done. Nothing was changed." : "Done. The TransactionBridge is " + (state.Bridge.Length > 0 ? state.Bridge : "upgraded") + ".");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex.Message);
+                if (!dryRun)
+                    log.Error("Stopped. Steps before this one were applied.");
+                return false;
+            }
+        }
+
+        /// <summary>Whether Arch and the service controller are installed now.</summary>
+        public static (bool Arch, bool ServiceController) InstalledApps(Product product)
+        {
+            if (product.Apps.Count == 0)
+                return (true, true);
+            bool Has(string name) => product.EffectiveApps().Where(a => AppSettings.Same(a.Name, name))
+                                            .Any(a => MsiService.FindInstalled(a.InstalledNames).Count > 0);
+            return (Has(AppInstaller.Arch), Has(AppInstaller.ServiceController));
+        }
+
+        /// <summary>The installed build: Arch's version in Apps and features, or the last switch's.</summary>
+        public static string InstalledBuild(Product product, AppSettings settings)
+        {
+            foreach (var app in product.EffectiveApps())
+            {
+                var installed = MsiService.FindInstalled(app.InstalledNames).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.DisplayVersion));
+                if (installed != null)
+                    return installed.DisplayVersion.Trim();
+            }
+            return settings.InstalledFor(product.Name).Build ?? "";
+        }
+
+        /// <summary>
+        /// Copies the common Bridge files and the environment's implementations into Arch and the service controller,
+        /// and sets them in TransactionBridgeConfig.xml. Used by a switch and by a TransactionBridge upgrade.
+        /// </summary>
+        private static void CopyBridge(QaEnvironment environment, AppSettings settings, Product product, string buildVersion, string buildNumber,
+                                       InstalledState state, bool usesArch, bool usesServiceController, bool undone, Log log, bool dryRun)
+        {
+            var general = settings.General;
+            var chosen = environment.Chosen().Select(c => new
+            {
+                c.Type,
+                Implementation = settings.FindImplementation(c.Implementation)
+                                 ?? throw new InvalidOperationException(c.Type + " implementation " + c.Implementation + " isn't set up on the Implementations tab."),
+            }).ToList();
+            var implementations = chosen.Select(c => c.Implementation).Distinct().ToList();
+            var archFolder = ArchFolder(general);
+            var scFolder = ServiceControllerFolder(general);
+            if (implementations.Count > 0 && environment.CopyImplementation && (usesArch || usesServiceController))
+            {
+                log.Step("Copying " + string.Join(", ", implementations.Select(i => i.Name)) + " DLLs");
+                if (!undone)
+                    ImplementationService.Undo(state, log, dryRun);
+
+                var bridgeFolder = BridgeFiles.SourceFolder(product, environment, buildVersion, general);
+                log.Info("TransactionBridge from " + bridgeFolder);
+                string bridgeFiles = null;
+                var common = new Implementation { Name = "Bridge common files", Files = general.BridgeCommonFiles };
+                foreach (var implementation in new[] { common }.Concat(implementations))
+                {
+                    if (implementation.UsesBridgeFiles && bridgeFiles == null)
+                        bridgeFiles = BridgeFiles.Resolve(product, environment, buildVersion, general, log, dryRun);
+                    var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, buildVersion, buildNumber, bridgeFolder, bridgeFiles ?? "");
+                    if (implementation != common)
+                        log.Info(implementation.Name + " from " + source);
+                    var targets = new List<CopyTarget>();
+                    if (implementation.CopyToArch && usesArch)
+                        targets.Add(new CopyTarget("Arch", archFolder));
+                    if (implementation.CopyToServiceController && usesServiceController)
+                    {
+                        if (string.IsNullOrWhiteSpace(scFolder))
+                        {
+                            if (implementation == common)
+                                log.Warn("Couldn't find the service controller's folder, so it gets no DLLs. Start it once (Start as service), " +
+                                         "or set its install folder on Options, and switch again.");
+                        }
+                        else
+                        {
+                            targets.Add(new CopyTarget("Service controller", scFolder));
+                        }
+                    }
+                    if (!dryRun || Directory.Exists(source))
+                        ImplementationService.Copy(implementation, source, targets, general.ReplaceExistingDependencies, state, log, dryRun);
+                }
+                if (!dryRun)
+                {
+                    state.Implementation = string.Join(", ", implementations.Select(i => i.Name));
+                    if (bridgeFiles != null)
+                        state.Bridge = BridgeFiles.Describe(bridgeFiles);
+                }
+            }
+
+            if (chosen.Count > 0 && (usesArch || usesServiceController))
+            {
+                log.Step("Setting the implementations in TransactionBridgeConfig.xml");
+                foreach (var choice in chosen)
+                {
+                    if (usesArch)
+                        BridgeConfigService.SetImplementation("Arch", general.ArchConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
+                    if (usesServiceController)
+                        BridgeConfigService.SetImplementation("Service controller", general.ServiceControllerConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
+                }
+
+                var configFiles = implementations.Select(i => i.ConfigFileName).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
+                if (configFiles.Count > 0)
+                {
+                    log.Step("Implementation config files");
+                    foreach (var missing in BridgeConfigService.PrepareConfigFiles(environment.Name, configFiles, general, log, dryRun))
+                        log.Warn(missing + " isn't set up yet. Click 'Configure bridge' after the switch to create it.");
+                }
             }
         }
 

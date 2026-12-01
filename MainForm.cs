@@ -71,6 +71,7 @@ namespace ProbablyTheLatest
             Controls.Add(split);
 
             BuildSwitchTab();
+            BuildUpgradeTab();
             BuildBuildsTab();
             BuildLocalTab();
             BuildImplementationsTab();
@@ -378,10 +379,8 @@ namespace ProbablyTheLatest
             else
             {
                 Add("Build", (env.Product + " " + env.Version).Trim() + (string.IsNullOrWhiteSpace(env.Build) ? ", latest build" : ", build " + env.Build));
-                if (!string.IsNullOrWhiteSpace(env.BridgeVersion) || !string.IsNullOrWhiteSpace(env.BridgeBuild))
-                    Add("TransactionBridge", (string.IsNullOrWhiteSpace(env.BridgeVersion) ? "" : "from Arch " + env.BridgeVersion.Trim()) +
-                                             (string.IsNullOrWhiteSpace(env.BridgeVersion) || string.IsNullOrWhiteSpace(env.BridgeBuild) ? "" : ", ") +
-                                             (string.IsNullOrWhiteSpace(env.BridgeBuild) ? "" : "build " + env.BridgeBuild.Trim()));
+                if (!string.IsNullOrWhiteSpace(env.BridgeVersion) || !string.IsNullOrWhiteSpace(env.BridgeBuild) || !string.IsNullOrWhiteSpace(env.BridgeTestingBranch))
+                    Add("TransactionBridge", env.DescribeBridgeSource());
                 var apps = env.AppsFor(_settings.FindProduct(env.Product));
                 Add("Installs", apps.Count == 0 ? "nothing" : string.Join(", ", apps.Select(a => a.Name)));
                 foreach (var choice in env.Chosen())
@@ -615,6 +614,404 @@ namespace ProbablyTheLatest
             UpdateSummary();
         }
 
+        // ---------------------------------------------------------------- Upgrade tab
+
+        private const string UpLatest = "Latest";
+        private const string UpReleased = "Released builds (ArchV build share)";
+        private const string UpTestingPrefix = "Testing: ";
+        private const string UpSameAsInstalled = "Same as installed Arch";
+
+        private ComboBox _upEnv, _upVersion, _upBuild, _upSource, _upBridgeVersion, _upBridgeBuild;
+        private Label _upArchNow, _upArchLatest, _upBridgeNow, _upBridgeHint, _upArchHint, _upBridgeWhat;
+        private CheckBox _upSave;
+        private bool _upLoading;
+
+        private void BuildUpgradeTab()
+        {
+            var page = new TabPage("Upgrade") { Padding = new Padding(8) };
+            var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+
+            _upEnv = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280 };
+            _upEnv.SelectedIndexChanged += (s, e) => ShowUpgrade();
+            _busyControls.Add(_upEnv);
+            _upSave = new CheckBox { Text = "Also save what I pick here in the environment", AutoSize = true, Margin = new Padding(16, 6, 3, 3) };
+            var envRow = MakeRow(MakeLabel("Environment"), _upEnv, _upSave);
+            var envHint = Hint("Its implementations, and how it starts the service controller, are used for both upgrades.");
+
+            // Arch
+            _upArchNow = MakeLabel("");
+            _upVersion = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
+            _upBuild = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
+            _upArchLatest = MakeLabel("");
+            _upArchHint = Hint("");
+            _upVersion.SelectedIndexChanged += (s, e) => { FillUpgradeBuilds(); ShowArchLatest(); };
+            _upBuild.SelectedIndexChanged += (s, e) => ShowArchLatest();
+            var archBox = UpgradeBox("Upgrade Arch",
+                MakeRow(MakeLabel("Installed now:"), _upArchNow),
+                MakeRow(MakeLabel("Upgrade to version"), _upVersion, MakeLabel("build"), _upBuild, _upArchLatest),
+                _upArchHint,
+                MakeRow(Bold(MakeButton("Upgrade Arch", async (s, e) => await RunUpgradeArch(dryRun: false))),
+                        MakeButton("Preview (changes nothing)", async (s, e) => await RunUpgradeArch(dryRun: true)),
+                        MakeButton("Refresh builds", async (s, e) => { await ScanBuilds(quiet: false); ShowUpgrade(); })));
+
+            // TransactionBridge
+            _upBridgeNow = MakeLabel("");
+            _upSource = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280 };
+            _upSource.DropDown += (s, e) => FillUpgradeSources();
+            _upSource.SelectedIndexChanged += (s, e) => { if (!_upLoading) { _upBridgeBuild.Items.Clear(); _upBridgeBuild.Items.Add(UpLatest); _upBridgeBuild.SelectedIndex = 0; } ShowBridgeSourceHint(); };
+            _upBridgeVersion = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170 };
+            _upBridgeVersion.SelectedIndexChanged += (s, e) => ShowBridgeSourceHint();
+            _upBridgeBuild = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
+            _upBridgeBuild.DropDown += (s, e) => FillUpgradeBridgeBuilds();
+            _upBridgeHint = MakeLabel("");
+            _upBridgeHint.ForeColor = Color.DimGray;
+            _upBridgeWhat = Hint("");
+            var bridgeBox = UpgradeBox("Upgrade TransactionBridge",
+                MakeRow(MakeLabel("Now:"), _upBridgeNow),
+                MakeRow(MakeLabel("From"), _upSource),
+                MakeRow(MakeLabel("Arch version"), _upBridgeVersion, _upBridgeHint),
+                MakeRow(MakeLabel("TransactionBridge build"), _upBridgeBuild),
+                _upBridgeWhat,
+                MakeRow(Bold(MakeButton("Upgrade TransactionBridge", async (s, e) => await RunUpgradeBridge(dryRun: false))),
+                        MakeButton("Preview (changes nothing)", async (s, e) => await RunUpgradeBridge(dryRun: true))));
+
+            // Docked top controls stack in reverse order of adding.
+            scroll.Controls.Add(bridgeBox);
+            scroll.Controls.Add(archBox);
+            scroll.Controls.Add(envHint);
+            scroll.Controls.Add(envRow);
+            page.Controls.Add(scroll);
+            page.Enter += (s, e) => FillUpgradeEnvironments();
+            _tabs.TabPages.Add(page);
+        }
+
+        private static Button Bold(Button button)
+        {
+            button.Font = new Font(button.Font, FontStyle.Bold);
+            return button;
+        }
+
+        private static Label Hint(string text) =>
+            new Label { Text = text, AutoSize = true, ForeColor = Color.DimGray, Dock = DockStyle.Top, Padding = new Padding(3, 2, 3, 6), MaximumSize = new Size(900, 0) };
+
+        private static GroupBox UpgradeBox(string title, params Control[] rows)
+        {
+            var box = new GroupBox { Text = title, Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(8, 4, 8, 8) };
+            foreach (var row in rows.Reverse())
+                box.Controls.Add(row);
+            return box;
+        }
+
+        private QaEnvironment UpgradeEnvironment => _upEnv.SelectedItem as QaEnvironment;
+
+        private void FillUpgradeEnvironments()
+        {
+            var keep = UpgradeEnvironment?.Name ?? CurrentEnvironment?.Name ?? _settings.LastEnvironment;
+            _upLoading = true;
+            _upEnv.Items.Clear();
+            foreach (var env in _settings.Environments)
+                _upEnv.Items.Add(env);
+            _upLoading = false;
+            var target = _settings.FindEnvironment(keep) ?? _settings.FindEnvironment(_settings.LastEnvironment) ?? _settings.Environments.FirstOrDefault();
+            if (target != null)
+                _upEnv.SelectedItem = target;
+            else
+                ShowUpgrade();
+        }
+
+        /// <summary>What is installed, the builds on offer and where the environment's Bridge comes from.</summary>
+        private void ShowUpgrade()
+        {
+            if (_upLoading)
+                return;
+            var env = UpgradeEnvironment;
+            var product = env == null ? _settings.Products.FirstOrDefault() : _settings.FindProduct(env.Product) ?? _settings.Products.FirstOrDefault();
+            _upLoading = true;
+            try
+            {
+                var installed = new List<string>();
+                if (product != null)
+                    foreach (var app in product.EffectiveApps())
+                        foreach (var item in MsiService.FindInstalled(app.InstalledNames))
+                            installed.Add(app.Name + " " + item.DisplayVersion);
+                _upArchNow.Text = installed.Count == 0 ? "nothing" : string.Join(", ", installed);
+                var installedBuild = product == null ? "" : Switcher.InstalledBuild(product, _settings);
+                var installedVersion = Version.TryParse(installedBuild, out var parsed) ? BuildCatalog.VersionOf(parsed) : env?.Version ?? "";
+
+                _upVersion.Items.Clear();
+                var versions = product == null ? new List<string>() : BuildCatalog.Cached(product).Select(b => b.Version).Distinct().Reverse().ToList();
+                foreach (var v in versions)
+                    _upVersion.Items.Add(v);
+                if (installedVersion.Length > 0 && !versions.Contains(installedVersion))
+                    _upVersion.Items.Add(installedVersion);
+                _upVersion.SelectedItem = installedVersion.Length > 0 ? installedVersion : versions.FirstOrDefault();
+                if (_upVersion.SelectedIndex < 0 && _upVersion.Items.Count > 0)
+                    _upVersion.SelectedIndex = 0;
+                FillUpgradeBuilds();
+
+                var newestVersion = versions.FirstOrDefault();
+                var apps = product == null ? new List<string>() : product.EffectiveApps().Where(a => MsiService.FindInstalled(a.InstalledNames).Count > 0).Select(a => a.Name).ToList();
+                _upArchHint.Text = (apps.Count > 0 ? "Reinstalls what is installed now (" + string.Join(", ", apps) + ")" : "Installs " + (env == null ? "the environment's apps" : env.Name + "'s apps")) +
+                                   " with the build you pick, then copies " + (env?.Name ?? "the environment") + "'s Bridge DLLs back. Arch.ini is left alone." +
+                                   (newestVersion != null && newestVersion != installedVersion && installedVersion.Length > 0 &&
+                                    Version.TryParse(newestVersion, out var nv) && Version.TryParse(installedVersion, out var iv) && nv > iv
+                                       ? "  Version " + newestVersion + " is on the build share." : "");
+
+                // TransactionBridge
+                var state = product == null ? null : _settings.InstalledFor(product.Name);
+                _upBridgeNow.Text = state == null || string.IsNullOrWhiteSpace(state.Bridge) ? "not known yet (shown after the next switch or upgrade)"
+                                  : state.Bridge + (string.IsNullOrWhiteSpace(state.Implementation) ? "" : " for " + state.Implementation) + ", " + state.When.ToString("yyyy-MM-dd HH:mm");
+                _upSource.Items.Clear();
+                _upSource.Items.Add(UpReleased);
+                var branch = env?.BridgeTestingBranch?.Trim() ?? "";
+                if (branch.Length > 0)
+                    _upSource.Items.Add(UpTestingPrefix + branch);
+                _upSource.SelectedIndex = branch.Length > 0 ? 1 : 0;
+
+                _upBridgeVersion.Items.Clear();
+                _upBridgeVersion.Items.Add(UpSameAsInstalled);
+                foreach (var v in versions)
+                    _upBridgeVersion.Items.Add(v);
+                var bridgeVersion = env?.BridgeVersion?.Trim() ?? "";
+                if (bridgeVersion.Length > 0 && !_upBridgeVersion.Items.Contains(bridgeVersion))
+                    _upBridgeVersion.Items.Add(bridgeVersion);
+                _upBridgeVersion.SelectedItem = bridgeVersion.Length > 0 ? bridgeVersion : UpSameAsInstalled;
+
+                _upBridgeBuild.Items.Clear();
+                _upBridgeBuild.Items.Add(UpLatest);
+                var pinned = env?.BridgeBuild?.Trim() ?? "";
+                if (pinned.Length > 0)
+                    _upBridgeBuild.Items.Add(pinned);
+                _upBridgeBuild.SelectedIndex = pinned.Length > 0 ? 1 : 0;
+                _upBridgeWhat.Text = env == null ? "" :
+                    env.Chosen().Any()
+                        ? "Copies the TransactionBridge DLLs for " + env.DescribeBridge() + " into what is installed now. Arch isn't reinstalled and Arch.ini is left alone."
+                        : env.Name + " uses no implementations, so there is nothing to copy. Edit it and pick them in step 2.";
+            }
+            catch (Exception ex)
+            {
+                Write("Couldn't read what is installed: " + ex.Message, LogKind.Warning);
+            }
+            finally
+            {
+                _upLoading = false;
+            }
+            ShowArchLatest();
+            ShowBridgeSourceHint();
+        }
+
+        private void FillUpgradeBuilds()
+        {
+            var product = _settings.FindProduct(UpgradeEnvironment?.Product) ?? _settings.Products.FirstOrDefault();
+            _upBuild.Items.Clear();
+            _upBuild.Items.Add(UpLatest);
+            if (product != null && _upVersion.SelectedItem is string version)
+                foreach (var build in BuildCatalog.Cached(product).Where(b => b.Version == version).Select(b => b.Build).Reverse())
+                    _upBuild.Items.Add(build);
+            _upBuild.SelectedIndex = 0;
+        }
+
+        /// <summary>The build an Arch upgrade would install, compared with what is installed.</summary>
+        private void ShowArchLatest()
+        {
+            if (_upLoading)
+                return;
+            var product = _settings.FindProduct(UpgradeEnvironment?.Product) ?? _settings.Products.FirstOrDefault();
+            var target = UpgradeTargetBuild(product);
+            if (target.Length == 0)
+            {
+                _upArchLatest.Text = BuildCatalog.Cached(product ?? new Product()).Count == 0 ? "(click Refresh builds)" : "";
+                return;
+            }
+            var installed = product == null ? "" : Switcher.InstalledBuild(product, _settings);
+            var comparison = !Version.TryParse(installed, out var i) || !Version.TryParse(target, out var t) ? ""
+                           : t > i ? " (newer than installed)" : t == i ? " (already installed)" : " (older than installed)";
+            _upArchLatest.Text = (_upBuild.SelectedItem as string == UpLatest ? "latest is " : "") + target + comparison;
+            _upArchLatest.ForeColor = comparison.Contains("newer") ? Color.ForestGreen : Color.DimGray;
+        }
+
+        private string UpgradeTargetBuild(Product product)
+        {
+            if (product == null || !(_upVersion.SelectedItem is string version))
+                return "";
+            if (_upBuild.SelectedItem is string build && build != UpLatest)
+                return build;
+            return BuildCatalog.Cached(product).LastOrDefault(b => b.Version == version)?.Build ?? "";
+        }
+
+        /// <summary>The testing branches are read from the share only when the list is opened.</summary>
+        private void FillUpgradeSources()
+        {
+            var selected = _upSource.SelectedItem as string;
+            try
+            {
+                var branches = BuildCatalog.TestingBranches(_settings.General);
+                _upLoading = true;
+                _upSource.Items.Clear();
+                _upSource.Items.Add(UpReleased);
+                foreach (var branch in branches)
+                    _upSource.Items.Add(UpTestingPrefix + branch);
+                if (selected != null && !_upSource.Items.Contains(selected))
+                    _upSource.Items.Add(selected);
+                _upSource.SelectedItem = selected ?? UpReleased;
+            }
+            catch (Exception ex)
+            {
+                Write("Couldn't read " + _settings.General.BridgeTestingFolder + ": " + ex.Message, LogKind.Warning);
+            }
+            finally
+            {
+                _upLoading = false;
+            }
+        }
+
+        private string UpgradeBranch() =>
+            _upSource.SelectedItem is string source && source.StartsWith(UpTestingPrefix) ? source.Substring(UpTestingPrefix.Length).Trim() : "";
+
+        /// <summary>The Arch version whose _TransactionBridge folder the Bridge upgrade reads.</summary>
+        private string UpgradeBridgeVersion(Product product)
+        {
+            if (_upBridgeVersion.SelectedItem is string picked && picked != UpSameAsInstalled)
+                return picked;
+            var installed = product == null ? "" : Switcher.InstalledBuild(product, _settings);
+            return Version.TryParse(installed, out var parsed) ? BuildCatalog.VersionOf(parsed) : UpgradeEnvironment?.Version ?? "";
+        }
+
+        private void ShowBridgeSourceHint()
+        {
+            if (_upLoading)
+                return;
+            var product = _settings.FindProduct(UpgradeEnvironment?.Product) ?? _settings.Products.FirstOrDefault();
+            var branch = UpgradeBranch();
+            _upBridgeVersion.Enabled = branch.Length == 0;
+            if (branch.Length > 0)
+            {
+                _upBridgeHint.Text = "not used: the testing build comes from " + BuildCatalog.TestingFolder(_settings.General, branch);
+                return;
+            }
+            var version = UpgradeBridgeVersion(product);
+            if (product == null || version.Length == 0)
+            {
+                _upBridgeHint.Text = "";
+                return;
+            }
+            var folder = BuildCatalog.BridgeFolder(product, version).TrimEnd('\\');
+            _upBridgeHint.Text = "uses " + Path.GetFileName(Path.GetDirectoryName(folder) ?? "") + "\\" + Path.GetFileName(folder);
+        }
+
+        /// <summary>Lists the builds of the picked source when the list is opened (it reads the share).</summary>
+        private void FillUpgradeBridgeBuilds()
+        {
+            var product = _settings.FindProduct(UpgradeEnvironment?.Product) ?? _settings.Products.FirstOrDefault();
+            var selected = _upBridgeBuild.SelectedItem as string;
+            _upBridgeBuild.Items.Clear();
+            _upBridgeBuild.Items.Add(UpLatest);
+            try
+            {
+                if (product != null)
+                {
+                    var branch = UpgradeBranch();
+                    var builds = branch.Length > 0 ? BridgeFiles.TestingBuilds(product, _settings.General, branch)
+                                                   : BuildCatalog.BridgeBuilds(product, UpgradeBridgeVersion(product));
+                    foreach (var build in Enumerable.Reverse(builds))
+                        _upBridgeBuild.Items.Add(build.Build);
+                    // Copies on this PC can be picked when the share no longer has them.
+                    var local = branch.Length > 0 ? BridgeFiles.LocalBuildsIn(BridgeFiles.TestingRoot(branch)) : BridgeFiles.LocalBuilds();
+                    foreach (var build in Enumerable.Reverse(local))
+                        if (!_upBridgeBuild.Items.Contains(build.Build))
+                            _upBridgeBuild.Items.Add(build.Build);
+                }
+            }
+            catch (Exception ex)
+            {
+                Write("Couldn't list the TransactionBridge builds: " + ex.Message, LogKind.Warning);
+            }
+            if (selected != null && !_upBridgeBuild.Items.Contains(selected))
+                _upBridgeBuild.Items.Add(selected);
+            _upBridgeBuild.SelectedItem = selected ?? UpLatest;
+        }
+
+        private async Task RunUpgradeArch(bool dryRun)
+        {
+            var saved = UpgradeEnvironment;
+            if (saved == null)
+            {
+                Write("Pick an environment first, or set one up on the Switch tab.", LogKind.Warning);
+                return;
+            }
+            var product = _settings.FindProduct(saved.Product);
+            if (product == null || !(_upVersion.SelectedItem is string version))
+            {
+                Write("Pick a version to upgrade to. Click Refresh builds if the list is empty.", LogKind.Warning);
+                return;
+            }
+            var build = _upBuild.SelectedItem as string == UpLatest ? "" : _upBuild.SelectedItem as string ?? "";
+            var env = Clone(saved);
+            env.Version = version;
+            env.Build = build;
+            env.Reinstall = ReinstallMode.WhenDifferent;
+            env.WriteDatabase = false;
+            var installedApps = product.EffectiveApps().Where(a => MsiService.FindInstalled(a.InstalledNames).Count > 0).Select(a => a.Name).ToList();
+            if (installedApps.Count > 0)
+                env.Apps = installedApps;
+            if (!dryRun && MessageBox.Show(this, "Upgrade " + string.Join(", ", env.Apps.DefaultIfEmpty(product.Name)) + " to " +
+                                                 (build.Length > 0 ? build : "the latest " + version + " build") + "?\r\n\r\n" +
+                                                 "Arch and the service controller will be closed, uninstalled and reinstalled.",
+                                           AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
+                return;
+
+            await RunBusy("Upgrade Arch", log => Switcher.Run(env, _settings, log, dryRun));
+            if (!dryRun)
+            {
+                if (_upSave.Checked)
+                {
+                    saved.Version = version;
+                    saved.Build = build;
+                }
+                SaveSettings();
+            }
+            ShowUpgrade();
+            UpdateSummary();
+        }
+
+        private async Task RunUpgradeBridge(bool dryRun)
+        {
+            var saved = UpgradeEnvironment;
+            if (saved == null)
+            {
+                Write("Pick an environment first, or set one up on the Switch tab.", LogKind.Warning);
+                return;
+            }
+            var product = _settings.FindProduct(saved.Product);
+            var branch = UpgradeBranch();
+            var bridgeVersion = _upBridgeVersion.SelectedItem is string picked && picked != UpSameAsInstalled ? picked : "";
+            var bridgeBuild = _upBridgeBuild.SelectedItem as string == UpLatest ? "" : _upBridgeBuild.SelectedItem as string ?? "";
+            var env = Clone(saved);
+            env.BridgeTestingBranch = branch;
+            env.BridgeVersion = branch.Length > 0 ? saved.BridgeVersion : (bridgeVersion.Length > 0 ? bridgeVersion : UpgradeBridgeVersion(product));
+            env.BridgeBuild = bridgeBuild;
+            env.CopyImplementation = true;
+            var from = branch.Length > 0 ? "testing " + branch : "Arch " + env.BridgeVersion + "'s _TransactionBridge";
+            if (!dryRun && MessageBox.Show(this, "Copy the TransactionBridge from " + from + (bridgeBuild.Length > 0 ? " build " + bridgeBuild : " (newest build)") +
+                                                 "?\r\n\r\nArch and the service controller will be closed. Arch isn't reinstalled.",
+                                           AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
+                return;
+
+            await RunBusy("Upgrade TransactionBridge", log => Switcher.UpgradeBridge(env, _settings, log, dryRun));
+            if (!dryRun)
+            {
+                if (_upSave.Checked)
+                {
+                    saved.BridgeTestingBranch = branch;
+                    saved.BridgeVersion = branch.Length > 0 ? saved.BridgeVersion : bridgeVersion;
+                    saved.BridgeBuild = bridgeBuild;
+                }
+                SaveSettings();
+            }
+            ShowUpgrade();
+            UpdateSummary();
+        }
+
         // ---------------------------------------------------------------- Builds tab
 
         private ComboBox _buildProduct;
@@ -767,12 +1164,18 @@ namespace ProbablyTheLatest
                     var dlls = Directory.GetFiles(build.Folder, "TransactionBridge_*.dll").Length;
                     AddLocal("TransactionBridge", build.Build, dlls + " TransactionBridge DLLs", root, build.Modified);
                 }
+                foreach (var (branch, build) in BridgeFiles.LocalTestingBuilds().OrderByDescending(b => b.Build.Modified))
+                {
+                    var root = Path.Combine(BridgeFiles.TestingRoot(branch), build.Build);
+                    var dlls = Directory.GetFiles(build.Folder, "TransactionBridge_*.dll").Length;
+                    AddLocal("TransactionBridge testing " + branch, build.Build, dlls + " TransactionBridge DLLs", root, build.Modified);
+                }
                 // Unpacked by older versions of this app, per Arch version.
                 if (Directory.Exists(BridgeFiles.ExtractRoot))
                     foreach (var folder in Directory.GetDirectories(BridgeFiles.ExtractRoot))
                     {
                         var name = Path.GetFileName(folder);
-                        if (name.StartsWith("_") || (Version.TryParse(name, out var v) && v.Revision >= 0))
+                        if (name.StartsWith("_") || name == "Testing" || (Version.TryParse(name, out var v) && v.Revision >= 0))
                             continue;
                         foreach (var sub in Directory.GetDirectories(folder))
                             AddLocal("TransactionBridge (" + name + ")", "", Path.GetFileName(sub), sub, Directory.GetLastWriteTime(sub));
@@ -879,9 +1282,10 @@ namespace ProbablyTheLatest
             var env = CurrentEnvironment;
             var product = env == null ? _settings.Products.FirstOrDefault() : _settings.FindProduct(env.Product);
             var version = CurrentVersion();
-            var bridge = product == null ? "" : BuildCatalog.BridgeFolder(product, env?.BridgeVersionFor(version) ?? version);
+            var bridgeEnv = env ?? new QaEnvironment { Version = version };
+            var bridge = product == null ? "" : BridgeFiles.SourceFolder(product, bridgeEnv, version, _settings.General);
             var bridgeFiles = product != null && impl.UsesBridgeFiles
-                ? BridgeFiles.Resolve(product, env?.BridgeVersionFor(version) ?? version, env?.BridgeBuild ?? "", _settings.General, log ?? new Log((t, k) => { }), dryRun: !unpack)
+                ? BridgeFiles.Resolve(product, bridgeEnv, version, _settings.General, log ?? new Log((t, k) => { }), dryRun: !unpack)
                 : "";
             return impl.ExpandSourceFolder(_settings.General.ImplementationLibraryFolder, version, env?.Build ?? "", bridge, bridgeFiles);
         }

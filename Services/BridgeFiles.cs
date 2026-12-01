@@ -7,7 +7,8 @@ using ProbablyTheLatest.Settings;
 namespace ProbablyTheLatest.Services
 {
     /// <summary>
-    /// The TransactionBridge files for {bridgefiles}, kept on this PC. A TransactionBridge build
+    /// The TransactionBridge files for {bridgefiles}, kept on this PC. Released builds come from the version's
+    /// _TransactionBridge folder; builds still in testing from a branch of the testing folder (see ResolveTesting). A TransactionBridge build
     /// (TransactionBridge_Imp (Ver 2.22.26083.3) - 2.22.26083.3) is copied once into
     /// %LOCALAPPDATA%\ProbablyTheLatest\BridgeFiles\2.22.26083.3 and used from there until it is deleted on
     /// the "On this PC" tab. When the build holds the installer rather than the DLLs, only the TransactionBridge
@@ -18,8 +19,17 @@ namespace ProbablyTheLatest.Services
     {
         public static string ExtractRoot => Path.Combine(SettingsStore.DataFolder, "BridgeFiles");
 
-        public static string Resolve(Product product, string version, GeneralSettings general, Log log, bool dryRun) =>
-            Resolve(product, version, "", general, log, dryRun);
+        /// <summary>Where the environment's TransactionBridge comes from: a testing branch folder, or the version's _TransactionBridge folder.</summary>
+        public static string SourceFolder(Product product, QaEnvironment env, string buildVersion, GeneralSettings general) =>
+            string.IsNullOrWhiteSpace(env.BridgeTestingBranch)
+                ? BuildCatalog.BridgeFolder(product, env.BridgeVersionFor(buildVersion))
+                : BuildCatalog.TestingFolder(general, env.BridgeTestingBranch);
+
+        /// <summary>The DLL folder of the environment's TransactionBridge on this PC, copied or unpacked first when needed.</summary>
+        public static string Resolve(Product product, QaEnvironment env, string buildVersion, GeneralSettings general, Log log, bool dryRun) =>
+            string.IsNullOrWhiteSpace(env.BridgeTestingBranch)
+                ? Resolve(product, env.BridgeVersionFor(buildVersion), env.BridgeBuild, general, log, dryRun)
+                : ResolveTesting(product, env.BridgeTestingBranch.Trim(), env.BridgeBuild, general, log, dryRun);
 
         public static string Resolve(Product product, string version, string bridgeBuild, GeneralSettings general, Log log, bool dryRun)
         {
@@ -56,20 +66,93 @@ namespace ProbablyTheLatest.Services
 
             if (builds.Count == 0)
                 return ResolveFlatFolder(product, bridge, version, general, log, dryRun);
+            return ResolveBuild(product, ExtractRoot, "TransactionBridge", builds, bridgeBuild, bridge, general, log, dryRun);
+        }
 
-            var chosen = string.IsNullOrWhiteSpace(bridgeBuild) ? builds.Last()
+        /// <summary>
+        /// A TransactionBridge branch still in testing, such as \\devsvr4\Releases\Testing\TransactionBridge_Imp\Trunk.DNF.
+        /// Its build folders when it has them, otherwise the branch folder itself, named by the time of its newest file
+        /// so that a new drop in the same folder is copied again. Kept on this PC in BridgeFiles\Testing\&lt;branch&gt;.
+        /// </summary>
+        public static string ResolveTesting(Product product, string branch, string bridgeBuild, GeneralSettings general, Log log, bool dryRun)
+        {
+            var localRoot = TestingRoot(branch);
+            var label = "TransactionBridge testing " + branch;
+            if (!string.IsNullOrWhiteSpace(bridgeBuild))
+            {
+                var pinned = LocalFolderIn(localRoot, bridgeBuild.Trim());
+                if (pinned != null)
+                {
+                    log.Info(label + " " + bridgeBuild.Trim() + " from this PC: " + pinned);
+                    return pinned;
+                }
+            }
+
+            var folder = BuildCatalog.TestingFolder(general, branch);
+            List<BuildInfo> builds;
+            try
+            {
+                if (!Directory.Exists(folder))
+                    throw new DirectoryNotFoundException("TransactionBridge testing folder not found: " + folder +
+                                                         ". Check it on Options > Paths, or pick another branch for the environment.");
+                builds = BuildCatalog.BuildsIn(product, folder);
+                if (builds.Count == 0)
+                    builds = new List<BuildInfo> { FlatBuild(product, folder) };
+            }
+            catch (IOException ex)
+            {
+                var newest = LocalBuildsIn(localRoot).LastOrDefault();
+                if (newest == null)
+                    throw;
+                log.Warn(ex.Message + " Using " + label + " " + newest.Build + " from this PC.");
+                return newest.Folder;
+            }
+            return ResolveBuild(product, localRoot, label, builds, bridgeBuild, folder, general, log, dryRun);
+        }
+
+        /// <summary>The builds a testing branch offers: its build folders, or one build for the whole folder.</summary>
+        public static List<BuildInfo> TestingBuilds(Product product, GeneralSettings general, string branch)
+        {
+            var folder = BuildCatalog.TestingFolder(general, branch);
+            if (!Directory.Exists(folder))
+                return new List<BuildInfo>();
+            var builds = BuildCatalog.BuildsIn(product, folder);
+            return builds.Count > 0 ? builds : new List<BuildInfo> { FlatBuild(product, folder) };
+        }
+
+        public static string TestingRoot(string branch) => Path.Combine(ExtractRoot, "Testing", branch.Trim());
+
+        /// <summary>A branch folder without build folders, as one build named by its newest DLL or installer.</summary>
+        private static BuildInfo FlatBuild(Product product, string folder)
+        {
+            var files = Directory.GetFiles(folder, "TransactionBridge_*.dll", SearchOption.AllDirectories)
+                                 .Concat(Directory.GetFiles(folder, "*.msi", SearchOption.AllDirectories)
+                                                  .Where(f => BuildCatalog.MatchesFilePatterns(product.BridgeMsiFiles, Path.GetFileName(f))))
+                                 .ToList();
+            if (files.Count == 0)
+                throw new FileNotFoundException("No TransactionBridge DLLs or installer in " + folder + ".");
+            var newest = files.Max(f => File.GetLastWriteTime(f));
+            return new BuildInfo { Build = newest.ToString("yyyyMMdd-HHmm"), Folder = folder, Modified = newest, Version = "" };
+        }
+
+        /// <summary>Copies or unpacks the chosen build into localRoot\&lt;build&gt; unless it is there already.</summary>
+        private static string ResolveBuild(Product product, string localRoot, string label, List<BuildInfo> builds, string bridgeBuild, string where,
+                                           GeneralSettings general, Log log, bool dryRun)
+        {
+            var latest = string.IsNullOrWhiteSpace(bridgeBuild);
+            var chosen = latest ? builds.Last()
                 : builds.FirstOrDefault(b => b.Build == bridgeBuild.Trim())
-                  ?? throw new DirectoryNotFoundException("TransactionBridge build " + bridgeBuild + " isn't in " + bridge + ".");
+                  ?? throw new DirectoryNotFoundException(label + " build " + bridgeBuild + " isn't in " + where + ".");
 
-            var local = LocalFolder(chosen.Build);
+            var local = LocalFolderIn(localRoot, chosen.Build);
             if (local != null)
             {
-                log.Info("TransactionBridge " + chosen.Build + (string.IsNullOrWhiteSpace(bridgeBuild) ? " (latest)" : "") + " is already on this PC: " + local);
+                log.Info(label + " " + chosen.Build + (latest ? " (latest)" : "") + " is already on this PC: " + local);
                 return local;
             }
 
-            var target = Path.Combine(ExtractRoot, chosen.Build);
-            log.Info("TransactionBridge " + chosen.Build + (string.IsNullOrWhiteSpace(bridgeBuild) ? " (latest)" : "") + " from " + chosen.Folder);
+            var target = Path.Combine(localRoot, chosen.Build);
+            log.Info(label + " " + chosen.Build + (latest ? " (latest)" : "") + " from " + chosen.Folder);
 
             // The build folder may hold the DLLs themselves: copy that folder.
             var dllFolder = FolderWithImplementations(chosen.Folder, SearchOption.AllDirectories);
@@ -82,7 +165,7 @@ namespace ProbablyTheLatest.Services
                 }
                 log.Info("Copying it to this PC: " + target);
                 CopyFolder(dllFolder, Path.Combine(target, "files"));
-                return LocalFolder(chosen.Build) ?? throw new FileNotFoundException("Copied " + dllFolder + " but found no TransactionBridge_*.dll.");
+                return LocalFolderIn(localRoot, chosen.Build) ?? throw new FileNotFoundException("Copied " + dllFolder + " but found no TransactionBridge_*.dll.");
             }
 
             // Otherwise unpack its TransactionBridge installer.
@@ -102,8 +185,18 @@ namespace ProbablyTheLatest.Services
             }
             if (dryRun)
                 return target;
-            return LocalFolder(chosen.Build)
+            return LocalFolderIn(localRoot, chosen.Build)
                    ?? throw new FileNotFoundException("Unpacked " + string.Join(", ", msis.Select(Path.GetFileName)) + " but found no TransactionBridge_*.dll in " + target + ".");
+        }
+
+        /// <summary>A short name for a resolved TransactionBridge folder, such as "2.22.26083.3" or "testing Trunk.DNF 20261201-1235".</summary>
+        public static string Describe(string folder)
+        {
+            var root = ExtractRoot.TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            if (string.IsNullOrEmpty(folder) || !folder.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                return folder ?? "";
+            var parts = folder.Substring(root.Length).Split('\\', '/');
+            return parts[0] == "Testing" && parts.Length >= 3 ? "testing " + parts[1] + " " + parts[2] : parts[0];
         }
 
         /// <summary>The older layout: the TransactionBridge folder holds the DLLs or installers directly.</summary>
@@ -160,10 +253,37 @@ namespace ProbablyTheLatest.Services
         }
 
         /// <summary>The DLL folder of a TransactionBridge build on this PC, or null.</summary>
-        public static string LocalFolder(string build)
+        public static string LocalFolder(string build) => LocalFolderIn(ExtractRoot, build);
+
+        private static string LocalFolderIn(string root, string build)
         {
-            var folder = Path.Combine(ExtractRoot, build);
+            var folder = Path.Combine(root, build);
             return Directory.Exists(folder) ? FolderWithImplementations(folder, SearchOption.AllDirectories) : null;
+        }
+
+        /// <summary>The copies of a testing branch on this PC, oldest build first.</summary>
+        public static List<BuildInfo> LocalBuildsIn(string root)
+        {
+            if (!Directory.Exists(root))
+                return new List<BuildInfo>();
+            return Directory.GetDirectories(root)
+                .Where(d => !d.EndsWith(".part", StringComparison.OrdinalIgnoreCase))
+                .Select(d => new BuildInfo { Build = Path.GetFileName(d), Folder = LocalFolderIn(root, Path.GetFileName(d)), Modified = Directory.GetCreationTime(d) })
+                .Where(b => b.Folder != null)
+                .OrderBy(b => Version.TryParse(b.Build, out var v) ? v : new Version(0, 0))
+                .ThenBy(b => b.Build, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        /// <summary>Testing branches copied to this PC: (branch, build) pairs.</summary>
+        public static List<(string Branch, BuildInfo Build)> LocalTestingBuilds()
+        {
+            var root = Path.Combine(ExtractRoot, "Testing");
+            if (!Directory.Exists(root))
+                return new List<(string, BuildInfo)>();
+            return Directory.GetDirectories(root)
+                            .SelectMany(d => LocalBuildsIn(d).Select(b => (Path.GetFileName(d), b)))
+                            .ToList();
         }
 
         /// <summary>TransactionBridge builds on this PC, oldest first, with Folder set to their DLL folder.</summary>

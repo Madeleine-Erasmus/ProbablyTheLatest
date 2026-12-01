@@ -147,6 +147,14 @@ namespace ProbablyTheLatest.Settings
          Editor(typeof(MultilineStringEditor), typeof(UITypeEditor))]
         public string BridgeCommonFiles { get; set; } = DefaultCommonFiles;
 
+        [Category("4. Implementations"), DisplayName("TransactionBridge testing folder"),
+         Description("TransactionBridge builds still in testing: one folder per branch, such as Trunk.DNF or Trunk.V002.021. " +
+                     "Environments and the Upgrade tab can take the Bridge from here instead of the released builds."),
+         Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
+        public string BridgeTestingFolder { get; set; } = DefaultBridgeTestingFolder;
+
+        public const string DefaultBridgeTestingFolder = @"\\devsvr4\Releases\Testing\TransactionBridge_Imp";
+
         /// <summary>The service controller folder last found, for installs that record none (see ProcessControl).</summary>
         [Browsable(false)]
         public string KnownServiceControllerFolder { get; set; } = "";
@@ -431,6 +439,18 @@ namespace ProbablyTheLatest.Settings
         [Browsable(false)]
         public string BridgeVersion { get; set; } = "";
 
+        /// <summary>
+        /// A branch folder in the TransactionBridge testing folder, such as Trunk.DNF, to take the Bridge from
+        /// instead of the released builds. Empty: released builds.
+        /// </summary>
+        [Browsable(false)]
+        public string BridgeTestingBranch { get; set; } = "";
+
+        /// <summary>For example "from Arch 27.19, newest build" or "testing Trunk.DNF, build 2.22.26083.3".</summary>
+        public string DescribeBridgeSource() =>
+            (string.IsNullOrWhiteSpace(BridgeTestingBranch) ? "from Arch " + BridgeVersionFor(Version) : "testing " + BridgeTestingBranch.Trim()) +
+            (string.IsNullOrWhiteSpace(BridgeBuild) ? ", newest build" : ", build " + BridgeBuild.Trim());
+
         public string BridgeVersionFor(string buildVersion) => string.IsNullOrWhiteSpace(BridgeVersion) ? buildVersion : BridgeVersion.Trim();
 
         /// <summary>The product's apps this environment installs. Empty: the ones ticked for new environments.</summary>
@@ -513,6 +533,9 @@ namespace ProbablyTheLatest.Settings
         public string Product { get; set; }
         public string Build { get; set; } = "";
         public string Implementation { get; set; } = "";
+
+        /// <summary>The TransactionBridge files copied last, such as "2.22.26083.3" or "Testing Trunk.DNF 20261201-1235".</summary>
+        public string Bridge { get; set; } = "";
         public DateTime When { get; set; }
         public List<CopiedFile> CopiedFiles { get; set; } = new List<CopiedFile>();
     }
