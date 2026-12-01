@@ -48,6 +48,11 @@ namespace ProbablyTheLatest.Settings
                 // Before apps, every MSI in the build folder was installed (PLU tool and Stacker too).
                 if (product.Apps.Count == 0 && product.Name == "Arch" && product.MsiPattern == "*.msi")
                     product.Apps = Product.DefaultApps();
+                foreach (var app in product.Apps.Where(a => a.Name == AppInstaller.ServiceController && a.MsiFiles == "*Service*Controller*.msi" && a.AlsoUninstall.Length == 0))
+                {
+                    app.MsiFiles = Product.DefaultServiceControllerMsis;
+                    app.AlsoUninstall = Product.DefaultServiceControllerRemove;
+                }
             }
             if (settings.General.ServiceControllerExe == "ArchG1UIServiceController.exe")
                 settings.General.ServiceControllerExe = "";

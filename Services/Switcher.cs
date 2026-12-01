@@ -66,6 +66,23 @@ namespace ProbablyTheLatest.Services
                 log.Step("Closing Arch and the service controller");
                 ProcessControl.StopAll(general, log, dryRun);
 
+                // Products that must not be there alongside an app, such as service controller context 2.
+                foreach (var app in apps.Where(a => !string.IsNullOrWhiteSpace(a.AlsoUninstall)))
+                {
+                    foreach (var extra in MsiService.FindInstalled(app.AlsoUninstall))
+                    {
+                        if (dryRun)
+                        {
+                            log.Info("Would uninstall " + extra + " " + extra.ProductCode + " (only one " + app.Name + " should be installed)");
+                        }
+                        else
+                        {
+                            log.Info("Removing " + extra + ": only one " + app.Name + " should be installed");
+                            MsiService.Uninstall(extra, general.MsiTimeoutMinutes, log);
+                        }
+                    }
+                }
+
                 var undone = false;
                 if (reinstall)
                 {

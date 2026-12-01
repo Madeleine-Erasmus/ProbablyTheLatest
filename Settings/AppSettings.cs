@@ -210,10 +210,18 @@ namespace ProbablyTheLatest.Settings
             Apps.Count > 0 ? Apps
                 : new List<AppInstaller> { new AppInstaller { Name = Name, MsiFiles = MsiPattern, InstalledNames = InstalledProductNames, InstallProperties = InstallProperties, InstallByDefault = true } };
 
+        /// <summary>Only context 1 of the service controller is installed; other contexts are removed.</summary>
+        public const string DefaultServiceControllerMsis = "*Service*Controller*.msi; !*Context2*; !*Context3*; !*Context4*";
+        public const string DefaultServiceControllerRemove = "ArchG1 Service Controller*Context2*, ArchG1 Service Controller*Context3*, ArchG1 Service Controller*Context4*";
+
         public static List<AppInstaller> DefaultApps() => new List<AppInstaller>
         {
             new AppInstaller { Name = AppInstaller.Arch, MsiFiles = "*.msi; !*PLU*; !*Stacker*; !*Service*Controller*", InstalledNames = "Arch", InstallByDefault = true },
-            new AppInstaller { Name = AppInstaller.ServiceController, MsiFiles = "*Service*Controller*.msi", InstalledNames = "ArchG1 Service Controller", InstallByDefault = true },
+            new AppInstaller
+            {
+                Name = AppInstaller.ServiceController, MsiFiles = DefaultServiceControllerMsis, InstalledNames = "ArchG1 Service Controller",
+                AlsoUninstall = DefaultServiceControllerRemove, InstallByDefault = true,
+            },
             new AppInstaller { Name = "PLU tool", MsiFiles = "*PLU*.msi", InstalledNames = "*PLU*" },
             new AppInstaller { Name = "Stacker", MsiFiles = "*Stacker*.msi", InstalledNames = "*Stacker*" },
         };
@@ -239,6 +247,11 @@ namespace ProbablyTheLatest.Settings
         [Category("App"), DisplayName("Installed names"),
          Description("Its name in Apps and features (comma separated, * wildcards allowed). What matches is uninstalled before installing.")]
         public string InstalledNames { get; set; } = "";
+
+        [Category("App"), DisplayName("Also uninstall"),
+         Description("Other installed products (comma separated, * wildcards) removed whenever this app is part of the environment, " +
+                     "for example the service controller's other contexts: only context 1 should be installed.")]
+        public string AlsoUninstall { get; set; } = "";
 
         [Category("App"), DisplayName("Extra MSI properties")]
         public string InstallProperties { get; set; } = "";
