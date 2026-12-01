@@ -70,8 +70,8 @@ namespace ProbablyTheLatest
             split.Panel2.Controls.Add(logHeader);
             Controls.Add(split);
 
-            BuildSwitchTab();
             BuildMyPcTab();
+            BuildSwitchTab();
             BuildUpgradeTab();
             BuildBuildsTab();
             BuildLocalTab();
