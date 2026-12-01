@@ -72,8 +72,7 @@ namespace ProbablyTheLatest.Services
             var scDlls = BridgeDllVersions(sc.Folder);
             var copiedFrom = settings.Installed.Select(i => i.Bridge).FirstOrDefault(b => !string.IsNullOrWhiteSpace(b)) ?? "";
             var names = archDlls.Keys.Concat(scDlls.Keys).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
-            var differs = false;
-            string Describe(IEnumerable<string> dlls) => string.Join(", ", dlls.Select(name =>
+            List<string> Describe(IEnumerable<string> dlls) => dlls.Select(name =>
             {
                 archDlls.TryGetValue(name, out var a);
                 scDlls.TryGetValue(name, out var c);
@@ -82,22 +81,23 @@ namespace ProbablyTheLatest.Services
                     label = label.Substring("TransactionBridge_".Length);
                 if (a == null || c == null || a == c)
                     return label + " " + (a ?? c) + (a == null && archDlls.Count > 0 ? " (service controller only)" : c == null && scDlls.Count > 0 ? " (Arch only)" : "");
-                differs = true;
                 return label + " " + a + " (service controller " + c + ")";
-            }));
+            }).ToList();
             var baseDlls = names.Where(IsBase).ToList();
             var implementationDlls = names.Where(n => !IsBase(n)).ToList();
-            var baseText = baseDlls.Count == 0 ? "no base DLLs found" : Describe(baseDlls);
-            var baseDiffers = differs;
-            differs = false;
-            lines.Add(new StatusLine("TransactionBridge",
-                names.Count == 0 ? "no TransactionBridge DLLs found" : baseText + (copiedFrom.Length > 0 ? ". Copied from " + copiedFrom : ""),
-                baseDiffers ? StatusKind.Attention : StatusKind.Neutral));
-            if (implementationDlls.Count > 0)
+            // One DLL per line: the label only on the first.
+            void AddList(string label, List<string> items)
             {
-                var implementationText = Describe(implementationDlls);
-                lines.Add(new StatusLine("Implementations", implementationText, differs ? StatusKind.Attention : StatusKind.Neutral));
+                for (var i = 0; i < items.Count; i++)
+                    lines.Add(new StatusLine(i == 0 ? label : "", items[i], items[i].Contains("(service controller ") ? StatusKind.Attention : StatusKind.Neutral));
             }
+            if (names.Count == 0)
+                lines.Add(new StatusLine("TransactionBridge", "no TransactionBridge DLLs found", StatusKind.Neutral));
+            else
+                AddList("TransactionBridge", baseDlls.Count == 0 ? new List<string> { "no base DLLs found" } : Describe(baseDlls));
+            if (copiedFrom.Length > 0 && names.Count > 0)
+                lines.Add(new StatusLine("", "copied from " + copiedFrom, StatusKind.Neutral));
+            AddList("Implementations", Describe(implementationDlls));
 
             var state = settings.Installed.FirstOrDefault(s => !string.IsNullOrEmpty(s.Build));
             if (state != null)
