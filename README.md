@@ -7,7 +7,7 @@ interactive Bridge install:
 2. Closes Arch and the service controller, and stops its Windows service if one is set.
 3. Uninstalls the installed Arch and silently installs the build's MSI(s) (`msiexec /qn`, with a log per install).
    This is skipped when that build is already installed, so switching implementation or database takes seconds.
-4. Copies the implementation's DLLs from the implementation library into the Arch and service controller install folders.
+4. Copies the implementation's DLLs from the version's TransactionBridge files into the Arch and service controller install folders.
    Files it replaces are backed up and put back on the next switch.
 5. Sets `<FiscalImplementation>` (or another type) in `TransactionBridgeConfig.xml` for Arch and the service controller.
 6. Writes the environment's database into `C:\Arch\Arch.ini`. Only the database settings change, and the password is encrypted the way Arch does it.
