@@ -66,22 +66,38 @@ namespace ProbablyTheLatest.Services
                     lines.Add(new StatusLine(app.Name, string.Join(", ", found.Select(a => a.DisplayVersion)), StatusKind.Neutral));
             }
 
-            // The TransactionBridge DLLs in the install folders, and where the last switch or upgrade copied them from.
-            var archBridge = BridgeVersionIn(Switcher.ArchFolder(general));
-            var scBridge = BridgeVersionIn(sc.Folder);
+            // The TransactionBridge DLLs in the install folders: the base DLLs (TransactionBridge*.dll without an
+            // underscore, plus TransactionBridge_Common.dll) and each implementation's TransactionBridge_<name>.dll.
+            var archDlls = BridgeDllVersions(Switcher.ArchFolder(general));
+            var scDlls = BridgeDllVersions(sc.Folder);
             var copiedFrom = settings.Installed.Select(i => i.Bridge).FirstOrDefault(b => !string.IsNullOrWhiteSpace(b)) ?? "";
-            string bridgeText;
-            if (archBridge.Length == 0 && scBridge.Length == 0)
-                bridgeText = "no TransactionBridge DLLs found";
-            else if (archBridge == scBridge || scBridge.Length == 0 || archBridge.Length == 0)
-                bridgeText = (archBridge.Length > 0 ? archBridge : scBridge) +
-                             (archBridge.Length == 0 ? " (service controller only)" : scBridge.Length == 0 && scInstalled.Count > 0 ? " (Arch only)" : "");
-            else
-                bridgeText = "Arch " + archBridge + ", service controller " + scBridge;
-            if (copiedFrom.Length > 0 && (archBridge.Length > 0 || scBridge.Length > 0) && !bridgeText.Contains(copiedFrom))
-                bridgeText += ", from " + copiedFrom;
-            lines.Add(new StatusLine("TransactionBridge", bridgeText,
-                archBridge.Length > 0 && scBridge.Length > 0 && archBridge != scBridge ? StatusKind.Attention : StatusKind.Neutral));
+            var names = archDlls.Keys.Concat(scDlls.Keys).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+            var differs = false;
+            string Describe(IEnumerable<string> dlls) => string.Join(", ", dlls.Select(name =>
+            {
+                archDlls.TryGetValue(name, out var a);
+                scDlls.TryGetValue(name, out var c);
+                var label = Path.GetFileNameWithoutExtension(name);
+                if (label.StartsWith("TransactionBridge_", StringComparison.OrdinalIgnoreCase) && !IsBase(name))
+                    label = label.Substring("TransactionBridge_".Length);
+                if (a == null || c == null || a == c)
+                    return label + " " + (a ?? c) + (a == null && archDlls.Count > 0 ? " (service controller only)" : c == null && scDlls.Count > 0 ? " (Arch only)" : "");
+                differs = true;
+                return label + " " + a + " (service controller " + c + ")";
+            }));
+            var baseDlls = names.Where(IsBase).ToList();
+            var implementationDlls = names.Where(n => !IsBase(n)).ToList();
+            var baseText = baseDlls.Count == 0 ? "no base DLLs found" : Describe(baseDlls);
+            var baseDiffers = differs;
+            differs = false;
+            lines.Add(new StatusLine("TransactionBridge",
+                names.Count == 0 ? "no TransactionBridge DLLs found" : baseText + (copiedFrom.Length > 0 ? ". Copied from " + copiedFrom : ""),
+                baseDiffers ? StatusKind.Attention : StatusKind.Neutral));
+            if (implementationDlls.Count > 0)
+            {
+                var implementationText = Describe(implementationDlls);
+                lines.Add(new StatusLine("Implementations", implementationText, differs ? StatusKind.Attention : StatusKind.Neutral));
+            }
 
             var state = settings.Installed.FirstOrDefault(s => !string.IsNullOrEmpty(s.Build));
             if (state != null)
@@ -120,29 +136,30 @@ namespace ProbablyTheLatest.Services
             return lines;
         }
 
-        /// <summary>
-        /// The version of the TransactionBridge in an install folder: TransactionBridge_Common.dll's file version, or
-        /// the newest TransactionBridge_*.dll's. Empty when there is none.
-        /// </summary>
-        public static string BridgeVersionIn(string folder)
+        /// <summary>The base TransactionBridge DLLs: TransactionBridge*.dll without an underscore, and TransactionBridge_Common.dll.</summary>
+        private static bool IsBase(string fileName) =>
+            !fileName.StartsWith("TransactionBridge_", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(fileName, "TransactionBridge_Common.dll", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>TransactionBridge*.dll in an install folder, by file name, with their file versions.</summary>
+        public static Dictionary<string, string> BridgeDllVersions(string folder)
         {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try
             {
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
-                    return "";
-                var common = Path.Combine(folder, "TransactionBridge_Common.dll");
-                var file = File.Exists(common) ? common
-                    : Directory.GetFiles(folder, "TransactionBridge_*.dll").OrderByDescending(File.GetLastWriteTime).FirstOrDefault();
-                if (file == null)
-                    return "";
-                var info = System.Diagnostics.FileVersionInfo.GetVersionInfo(file);
-                var version = (info.FileVersion ?? "").Trim();
-                return version.Length > 0 ? version : File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm");
+                    return result;
+                foreach (var file in Directory.GetFiles(folder, "TransactionBridge*.dll"))
+                {
+                    var version = (System.Diagnostics.FileVersionInfo.GetVersionInfo(file).FileVersion ?? "").Trim();
+                    result[Path.GetFileName(file)] = version.Length > 0 ? version : File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm");
+                }
             }
             catch (Exception)
             {
-                return "";
+                // Only for show.
             }
+            return result;
         }
     }
 }
