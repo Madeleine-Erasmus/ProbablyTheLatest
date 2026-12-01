@@ -623,6 +623,9 @@ namespace ProbablyTheLatest
 
         private ComboBox _upEnv, _upVersion, _upBuild, _upSource, _upBridgeVersion, _upBridgeBuild;
         private Label _upSourceHint;
+        private const string UpNone = "(none)";
+        private readonly Dictionary<string, ComboBox> _upTypes = new Dictionary<string, ComboBox>(StringComparer.OrdinalIgnoreCase);
+        private CheckBox _upToArch, _upToSc;
         private Label _upArchNow, _upArchLatest, _upBridgeNow, _upBridgeHint, _upArchHint, _upBridgeWhat;
         private CheckBox _upSave;
         private bool _upLoading;
@@ -667,12 +670,34 @@ namespace ProbablyTheLatest
             _upBridgeBuild.DropDown += (s, e) => FillUpgradeBridgeBuilds();
             _upBridgeHint = MakeLabel("");
             _upBridgeHint.ForeColor = Color.DimGray;
-            _upBridgeWhat = Hint("");
+            _upBridgeWhat = Hint("Sets them in TransactionBridgeConfig.xml too. Arch isn't reinstalled and Arch.ini is left alone.");
+
+            // One implementation per type, like step 2 of the setup window.
+            var types = new TableLayoutPanel { AutoSize = true, ColumnCount = 4, Dock = DockStyle.Top, Padding = new Padding(0, 2, 0, 4) };
+            foreach (var type in BridgeConfigService.ImplementationTypes)
+            {
+                var options = _settings.Implementations.Where(i => i.HasType(type)).Select(i => i.Name).ToList();
+                if (options.Count == 0)
+                    continue;
+                var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(3, 3, 24, 3) };
+                combo.Items.Add(UpNone);
+                combo.Items.AddRange(options.Cast<object>().ToArray());
+                combo.SelectedIndex = 0;
+                _upTypes[type] = combo;
+                types.Controls.Add(MakeLabel(type));
+                types.Controls.Add(combo);
+            }
+            _upToArch = new CheckBox { Text = "Arch", AutoSize = true, Margin = new Padding(3, 6, 12, 3) };
+            _upToSc = new CheckBox { Text = "Service controller", AutoSize = true, Margin = new Padding(3, 6, 12, 3) };
+
             var bridgeBox = UpgradeBox("Upgrade TransactionBridge",
                 MakeRow(MakeLabel("Now:"), _upBridgeNow),
                 MakeRow(MakeLabel("From"), _upSource, _upSourceHint),
                 MakeRow(MakeLabel("Arch version"), _upBridgeVersion, _upBridgeHint),
                 MakeRow(MakeLabel("TransactionBridge build"), _upBridgeBuild),
+                MakeRow(MakeLabel("Implementations to copy (filled in from the environment):")),
+                types,
+                MakeRow(MakeLabel("Copy into"), _upToArch, _upToSc),
                 _upBridgeWhat,
                 MakeRow(Bold(MakeButton("Upgrade TransactionBridge", async (s, e) => await RunUpgradeBridge(dryRun: false))),
                         MakeButton("Preview (changes nothing)", async (s, e) => await RunUpgradeBridge(dryRun: true))));
@@ -789,10 +814,16 @@ namespace ProbablyTheLatest
                 if (pinned.Length > 0)
                     _upBridgeBuild.Items.Add(pinned);
                 _upBridgeBuild.SelectedIndex = pinned.Length > 0 ? 1 : 0;
-                _upBridgeWhat.Text = env == null ? "" :
-                    env.Chosen().Any()
-                        ? "Copies the TransactionBridge DLLs for " + env.DescribeBridge() + " into what is installed now. Arch isn't reinstalled and Arch.ini is left alone."
-                        : env.Name + " uses no implementations, so there is nothing to copy. Edit it and pick them in step 2.";
+                foreach (var pair in _upTypes)
+                {
+                    var picked = env?.Get(pair.Key) ?? "";
+                    pair.Value.SelectedItem = picked.Length > 0 && pair.Value.Items.Contains(picked) ? picked : UpNone;
+                }
+                var (archThere, scThere) = product == null ? (false, false) : Switcher.InstalledApps(product);
+                _upToArch.Checked = _upToArch.Enabled = archThere;
+                _upToSc.Checked = _upToSc.Enabled = scThere;
+                _upToArch.Text = archThere ? "Arch" : "Arch (not installed)";
+                _upToSc.Text = scThere ? "Service controller" : "Service controller (not installed)";
             }
             catch (Exception ex)
             {
@@ -1001,13 +1032,30 @@ namespace ProbablyTheLatest
             env.BridgeVersion = branch.Length > 0 ? saved.BridgeVersion : (bridgeVersion.Length > 0 ? bridgeVersion : UpgradeBridgeVersion(product));
             env.BridgeBuild = bridgeBuild;
             env.CopyImplementation = true;
+            env.Bridge.Clear();
+            foreach (var pair in _upTypes)
+                if (pair.Value.SelectedItem is string choice && choice != UpNone)
+                    env.Set(pair.Key, choice);
+            if (!env.Chosen().Any())
+            {
+                Write("Pick at least one implementation to copy.", LogKind.Warning);
+                return;
+            }
+            if (!_upToArch.Checked && !_upToSc.Checked)
+            {
+                Write("Tick Arch or the service controller to copy the DLLs into.", LogKind.Warning);
+                return;
+            }
+            var toArch = _upToArch.Checked;
+            var toSc = _upToSc.Checked;
             var from = branch.Length > 0 ? "testing " + branch : "Arch " + env.BridgeVersion + "'s _TransactionBridge";
-            if (!dryRun && MessageBox.Show(this, "Copy the TransactionBridge from " + from + (bridgeBuild.Length > 0 ? " build " + bridgeBuild : " (newest build)") +
+            if (!dryRun && MessageBox.Show(this, "Copy " + env.DescribeBridge() + " into " + (toArch && toSc ? "Arch and the service controller" : toArch ? "Arch" : "the service controller") +
+                                                 ", from the TransactionBridge " + from + (bridgeBuild.Length > 0 ? " build " + bridgeBuild : " (newest build)") +
                                                  "?\r\n\r\nArch and the service controller will be closed. Arch isn't reinstalled.",
                                            AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
                 return;
 
-            await RunBusy("Upgrade TransactionBridge", log => Switcher.UpgradeBridge(env, _settings, log, dryRun));
+            await RunBusy("Upgrade TransactionBridge", log => Switcher.UpgradeBridge(env, _settings, log, dryRun, toArch, toSc));
             if (!dryRun)
             {
                 if (_upSave.Checked)
@@ -1015,6 +1063,7 @@ namespace ProbablyTheLatest
                     saved.BridgeTestingBranch = branch;
                     saved.BridgeVersion = branch.Length > 0 ? saved.BridgeVersion : bridgeVersion;
                     saved.BridgeBuild = bridgeBuild;
+                    saved.Bridge = env.Bridge.ToList();
                 }
                 SaveSettings();
             }

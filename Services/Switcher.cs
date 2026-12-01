@@ -198,7 +198,8 @@ namespace ProbablyTheLatest.Services
         /// Replaces only the TransactionBridge DLLs of what is installed now, from where the environment says
         /// (a released build or a testing branch). Arch isn't reinstalled and Arch.ini isn't touched.
         /// </summary>
-        public static bool UpgradeBridge(QaEnvironment environment, AppSettings settings, Log log, bool dryRun)
+        public static bool UpgradeBridge(QaEnvironment environment, AppSettings settings, Log log, bool dryRun,
+                                         bool toArch = true, bool toServiceController = true)
         {
             try
             {
@@ -206,7 +207,7 @@ namespace ProbablyTheLatest.Services
                 var product = settings.FindProduct(environment.Product)
                               ?? throw new InvalidOperationException("Pick a product for " + environment.Name + ".");
                 if (!environment.Chosen().Any())
-                    throw new InvalidOperationException(environment.Name + " uses no implementations, so there are no Bridge DLLs to copy. Edit it and pick them in step 2.");
+                    throw new InvalidOperationException("Pick at least one implementation to copy.");
                 foreach (var c in environment.Chosen())
                     if (settings.FindImplementation(c.Implementation) == null)
                         throw new InvalidOperationException(c.Type + " implementation " + c.Implementation + " isn't set up on the Implementations tab.");
@@ -214,12 +215,21 @@ namespace ProbablyTheLatest.Services
                 var (archInstalled, scInstalled) = InstalledApps(product);
                 if (!archInstalled && !scInstalled)
                     throw new InvalidOperationException("Neither Arch nor the service controller is installed. Switch to an environment first.");
+                if (toArch && !archInstalled)
+                    log.Warn("Arch isn't installed, so it gets no DLLs.");
+                if (toServiceController && !scInstalled)
+                    log.Warn("The service controller isn't installed, so it gets no DLLs.");
+                archInstalled &= toArch;
+                scInstalled &= toServiceController;
+                if (!archInstalled && !scInstalled)
+                    throw new InvalidOperationException("Tick Arch or the service controller to copy the DLLs into.");
 
                 var state = settings.InstalledFor(product.Name);
                 var installedBuild = InstalledBuild(product, settings);
                 var buildVersion = System.Version.TryParse(installedBuild, out var parsed) ? BuildCatalog.VersionOf(parsed) : environment.Version;
 
-                log.Step((dryRun ? "Preview: " : "") + "Upgrading the TransactionBridge for " + environment.Name +
+                log.Step((dryRun ? "Preview: " : "") + "Upgrading the TransactionBridge: " + environment.DescribeBridge() + " into " +
+                         (archInstalled && scInstalled ? "Arch and the service controller" : archInstalled ? "Arch" : "the service controller") +
                          (installedBuild.Length > 0 ? " on " + product.Name + " " + installedBuild : ""));
                 ServiceControllerFolder(general);
                 log.Step("Closing Arch and the service controller");
