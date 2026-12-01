@@ -197,10 +197,10 @@ namespace ProbablyTheLatest.Services
                     log.Step("Writing " + db.Name + " into Arch.ini");
                     IniService.ApplyDatabase(db, general.ArchIniPath, log, dryRun);
 
-                    // A service controller with UseLocalINI keeps its own copy next to its config.
-                    var ownIni = Path.Combine(general.ServiceControllerConfigFolder ?? "", "Arch.ini");
-                    if (File.Exists(ownIni) && !string.Equals(Path.GetFullPath(ownIni), Path.GetFullPath(general.ArchIniPath), StringComparison.OrdinalIgnoreCase))
-                        IniService.ApplyDatabase(db, ownIni, log, dryRun);
+                    // Arch and the service controller can also keep their own copy (UseLocalINI), next to their
+                    // config or in their install folder: every copy that exists gets the same database.
+                    foreach (var other in IniService.OtherIniFiles(general))
+                        IniService.ApplyDatabase(db, other, log, dryRun);
                 }
 
                 if (environment.StartServiceController != ServiceControllerStart.None && usesServiceController)

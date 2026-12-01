@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using ProbablyTheLatest.Settings;
 
 namespace ProbablyTheLatest.Services
@@ -27,6 +28,40 @@ namespace ProbablyTheLatest.Services
             ini.Save(iniPath);
             if (ini.Get(ArchIniFile.DataSource, "UseEncryption") == "False")
                 log.Warn("Password saved unencrypted for now. Arch encrypts it the first time it starts.");
+        }
+
+        /// <summary>Arch.ini copies other than the main one that exist on this PC.</summary>
+        public static System.Collections.Generic.List<string> OtherIniFiles(GeneralSettings general)
+        {
+            var main = Full(general.ArchIniPath);
+            var candidates = new[]
+            {
+                general.ArchConfigFolder, Switcher.ArchFolder(general),
+                general.ServiceControllerConfigFolder, Switcher.ServiceControllerFolder(general),
+            };
+            var result = new System.Collections.Generic.List<string>();
+            foreach (var folder in candidates)
+            {
+                if (string.IsNullOrWhiteSpace(folder))
+                    continue;
+                var path = Full(Path.Combine(folder.Trim(), "Arch.ini"));
+                if (path.Length > 0 && File.Exists(path) && !string.Equals(path, main, StringComparison.OrdinalIgnoreCase) &&
+                    !result.Contains(path, StringComparer.OrdinalIgnoreCase))
+                    result.Add(path);
+            }
+            return result;
+        }
+
+        private static string Full(string path)
+        {
+            try
+            {
+                return string.IsNullOrWhiteSpace(path) ? "" : Path.GetFullPath(path.Trim());
+            }
+            catch (Exception)
+            {
+                return "";
+            }
         }
 
         /// <summary>What Arch.ini points at now, for the summary on the Switch tab.</summary>
