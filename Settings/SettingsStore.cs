@@ -1,0 +1,84 @@
+using System;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Xml.Serialization;
+
+namespace QaEnvSwitcher.Settings
+{
+    /// <summary>Loads and saves the per-user settings file in %LOCALAPPDATA%\QaEnvSwitcher.</summary>
+    public static class SettingsStore
+    {
+        public static string DataFolder { get; } =
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QaEnvSwitcher");
+
+        public static string SettingsPath => Path.Combine(DataFolder, "settings.xml");
+
+        /// <summary>The settings in use, so the property grid drop-downs can list names.</summary>
+        public static AppSettings Current { get; private set; }
+
+        public static AppSettings Load()
+        {
+            AppSettings settings;
+            if (File.Exists(SettingsPath))
+            {
+                using (var stream = File.OpenRead(SettingsPath))
+                    settings = (AppSettings)new XmlSerializer(typeof(AppSettings)).Deserialize(stream);
+            }
+            else
+            {
+                settings = Defaults.Create();
+            }
+
+            Current = settings;
+            return settings;
+        }
+
+        public static void Use(AppSettings settings) => Current = settings;
+
+        public static void Save(AppSettings settings)
+        {
+            Directory.CreateDirectory(DataFolder);
+            var temp = SettingsPath + ".tmp";
+            using (var stream = File.Create(temp))
+                new XmlSerializer(typeof(AppSettings)).Serialize(stream, settings);
+
+            if (File.Exists(SettingsPath))
+                File.Replace(temp, SettingsPath, SettingsPath + ".bak");
+            else
+                File.Move(temp, SettingsPath);
+
+            Current = settings;
+        }
+    }
+
+    /// <summary>Windows DPAPI, tied to the current Windows user on this PC.</summary>
+    public static class Secret
+    {
+        private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("QaEnvSwitcher.DbPassword");
+
+        public static string Protect(string plain)
+        {
+            if (string.IsNullOrEmpty(plain))
+                return "";
+            var bytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser);
+            return Convert.ToBase64String(bytes);
+        }
+
+        public static string Unprotect(string protectedValue)
+        {
+            if (string.IsNullOrEmpty(protectedValue))
+                return "";
+            try
+            {
+                var bytes = ProtectedData.Unprotect(Convert.FromBase64String(protectedValue), Entropy, DataProtectionScope.CurrentUser);
+                return Encoding.UTF8.GetString(bytes);
+            }
+            catch (CryptographicException)
+            {
+                // Saved by another Windows user or on another PC: the password has to be typed again.
+                return "";
+            }
+        }
+    }
+}
