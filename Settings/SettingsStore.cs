@@ -24,6 +24,7 @@ namespace ProbablyTheLatest.Settings
             {
                 using (var stream = File.OpenRead(SettingsPath))
                     settings = (AppSettings)new XmlSerializer(typeof(AppSettings)).Deserialize(stream);
+                Upgrade(settings);
             }
             else
             {
@@ -32,6 +33,16 @@ namespace ProbablyTheLatest.Settings
 
             Current = settings;
             return settings;
+        }
+
+        /// <summary>Moves settings saved by an older version to the current defaults.</summary>
+        private static void Upgrade(AppSettings settings)
+        {
+            foreach (var product in settings.Products)
+                if (product.InstalledProductNames == "ArchG1*")
+                    product.InstalledProductNames = new Product().InstalledProductNames;
+            if (settings.General.ServiceControllerExe == "ArchG1UIServiceController.exe")
+                settings.General.ServiceControllerExe = "";
         }
 
         public static void Use(AppSettings settings) => Current = settings;

@@ -15,6 +15,19 @@ namespace ProbablyTheLatest.Services
         public string DisplayName { get; set; }
         public string DisplayVersion { get; set; }
         public string InstallLocation { get; set; }
+        public string DisplayIcon { get; set; }
+
+        /// <summary>InstallLocation, or the folder of the product's icon when the installer didn't record one.</summary>
+        public string Folder
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(InstallLocation))
+                    return InstallLocation.Trim().Trim('"');
+                var icon = (DisplayIcon ?? "").Split(',')[0].Trim().Trim('"');
+                return icon.Length > 0 && icon.Contains("\\") && icon.IndexOf("\\Windows\\Installer\\", StringComparison.OrdinalIgnoreCase) < 0 ? System.IO.Path.GetDirectoryName(icon) : "";
+            }
+        }
 
         public override string ToString() => DisplayName + " " + DisplayVersion;
     }
@@ -59,6 +72,7 @@ namespace ProbablyTheLatest.Services
                                 DisplayName = name,
                                 DisplayVersion = key.GetValue("DisplayVersion") as string ?? "",
                                 InstallLocation = key.GetValue("InstallLocation") as string ?? "",
+                                DisplayIcon = key.GetValue("DisplayIcon") as string ?? "",
                             });
                         }
                     }
@@ -66,6 +80,10 @@ namespace ProbablyTheLatest.Services
             }
             return found;
         }
+
+        /// <summary>The install folder of the first matching product with one, or empty.</summary>
+        public static string InstallFolder(string namePatterns) =>
+            FindInstalled(namePatterns).Select(p => p.Folder).FirstOrDefault(f => !string.IsNullOrWhiteSpace(f)) ?? "";
 
         /// <summary>
         /// MSI versions only keep three parts, so 27.20.26261 matches build 27.20.26261.1.

@@ -82,19 +82,21 @@ namespace ProbablyTheLatest.Services
                     }
                 }
 
-                var archFolder = ArchFolder(general, product);
+                var archFolder = ArchFolder(general);
+                var scFolder = ServiceControllerFolder(general);
                 if (implementation != null && environment.CopyImplementation)
                 {
                     log.Step("Copying " + implementation.Name + " DLLs");
                     if (!reinstall)
                         ImplementationService.Undo(state, log, dryRun);
 
-                    var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build);
+                    var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build,
+                                                                   BuildCatalog.BridgeFolder(product, build.Version));
                     log.Info("From " + source);
                     ImplementationService.Copy(implementation, source, new[]
                     {
                         new CopyTarget("Arch", archFolder, implementation.ArchFiles),
-                        new CopyTarget("Service controller", general.ServiceControllerInstallFolder, implementation.ServiceControllerFiles),
+                        new CopyTarget("Service controller", scFolder, implementation.ServiceControllerFiles),
                     }, state, log, dryRun);
                     if (!dryRun)
                         state.Implementation = implementation.Name;
@@ -120,10 +122,22 @@ namespace ProbablyTheLatest.Services
                         IniService.ApplyDatabase(db, ownIni, log, dryRun);
                 }
 
-                if (environment.StartServiceController)
+                if (environment.StartServiceController != ServiceControllerStart.None)
                 {
-                    log.Step("Starting the service controller");
-                    ProcessControl.StartServiceController(general, general.ServiceControllerInstallFolder, log, dryRun);
+                    log.Step("Starting the service controller " + (environment.StartServiceController == ServiceControllerStart.Console ? "as a console" : "as a service"));
+                    ProcessControl.Start(environment.StartServiceController, general, log, dryRun);
+                }
+
+                if (general.CreateDesktopShortcut && !dryRun)
+                {
+                    try
+                    {
+                        ProcessControl.CreateDesktopShortcut(log);
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Warn("Couldn't create the desktop shortcut: " + ex.Message);
+                    }
                 }
 
                 if (!dryRun)
@@ -140,14 +154,13 @@ namespace ProbablyTheLatest.Services
             }
         }
 
-        /// <summary>The Arch install folder from Options, or the install location Windows recorded for the product.</summary>
-        public static string ArchFolder(GeneralSettings general, Product product)
-        {
-            if (!string.IsNullOrWhiteSpace(general.ArchInstallFolder))
-                return general.ArchInstallFolder;
-            return MsiService.FindInstalled(product.InstalledProductNames)
-                             .Select(p => p.InstallLocation)
-                             .FirstOrDefault(l => !string.IsNullOrWhiteSpace(l)) ?? "";
-        }
+        /// <summary>The Arch install folder from Options, or the folder Windows recorded for the installed Arch.</summary>
+        public static string ArchFolder(GeneralSettings general) =>
+            !string.IsNullOrWhiteSpace(general.ArchInstallFolder) ? general.ArchInstallFolder : MsiService.InstallFolder(general.ArchProductName);
+
+        /// <summary>The service controller install folder from Options, or found from the installer and its Windows service.</summary>
+        public static string ServiceControllerFolder(GeneralSettings general) =>
+            !string.IsNullOrWhiteSpace(general.ServiceControllerInstallFolder) ? general.ServiceControllerInstallFolder
+                : ProcessControl.FindServiceController(general).Folder ?? "";
     }
 }

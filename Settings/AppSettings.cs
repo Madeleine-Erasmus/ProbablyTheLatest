@@ -52,9 +52,12 @@ namespace ProbablyTheLatest.Settings
          Editor(typeof(FileNameEditor), typeof(UITypeEditor))]
         public string ArchIniPath { get; set; } = @"C:\Arch\Arch.ini";
 
+        [Category("1. Arch"), DisplayName("Arch installed name"),
+         Description("Arch's name in Apps and features. Used to find its version and install folder.")]
+        public string ArchProductName { get; set; } = "Arch";
+
         [Category("1. Arch"), DisplayName("Arch install folder"),
-         Description("Where the MSI installs Arch. Implementation DLLs for Arch are copied here. " +
-                     "Leave empty to use the install location Windows records for the product."),
+         Description("Implementation DLLs for Arch are copied here. Leave empty to use the folder the installer used."),
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
         public string ArchInstallFolder { get; set; } = "";
 
@@ -67,8 +70,12 @@ namespace ProbablyTheLatest.Settings
          Description("Closed before a switch, comma separated.")]
         public string ArchProcessNames { get; set; } = "Arch";
 
+        [Category("2. Service controller"), DisplayName("Service controller installed name"),
+         Description("The service controller's name in Apps and features (* wildcards allowed).")]
+        public string ServiceControllerProductName { get; set; } = "ArchG1 Service*Controller*";
+
         [Category("2. Service controller"), DisplayName("Service controller install folder"),
-         Description("Implementation DLLs for the service controller are copied here."),
+         Description("Implementation DLLs for the service controller are copied here. Leave empty to use the folder the installer used."),
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
         public string ServiceControllerInstallFolder { get; set; } = "";
 
@@ -76,18 +83,26 @@ namespace ProbablyTheLatest.Settings
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
         public string ServiceControllerConfigFolder { get; set; } = @"C:\ProgramData\Spinnaker Software\Arch Retail Service Controller\Default";
 
-        [Category("2. Service controller"), DisplayName("Service controller process names"),
-         Description("Closed before a switch, comma separated.")]
-        public string ServiceControllerProcessNames { get; set; } = "ArchG1UIServiceController";
-
         [Category("2. Service controller"), DisplayName("Windows service name"),
-         Description("Stopped before a switch and started after it. Leave empty if the service controller doesn't run as a Windows service.")]
+         Description("Leave empty to find it: the service whose program is in the service controller install folder, " +
+                     "or whose name contains 'Service Controller'.")]
         public string ServiceName { get; set; } = "";
 
         [Category("2. Service controller"), DisplayName("Service controller exe"),
-         Description("File name inside the service controller install folder. Started after a switch when no Windows service name is set " +
-                     "and the environment asks for it.")]
-        public string ServiceControllerExe { get; set; } = "ArchG1UIServiceController.exe";
+         Description("Full path of the program started in console mode. Leave empty to use the Windows service's program.")]
+        public string ServiceControllerExe { get; set; } = "";
+
+        [Category("2. Service controller"), DisplayName("Console mode arguments"),
+         Description("Added when the service controller is started as a console, if it needs any.")]
+        public string ConsoleArguments { get; set; } = "";
+
+        [Category("2. Service controller"), DisplayName("Other service controller process names"),
+         Description("Closed before a switch, comma separated. The exe found above is always closed too.")]
+        public string ServiceControllerProcessNames { get; set; } = "ArchG1UIServiceController";
+
+        [Category("2. Service controller"), DisplayName("Create desktop shortcut"),
+         Description("After a switch, put a 'Service Controller (console)' shortcut on the desktop that starts the installed service controller as a console.")]
+        public bool CreateDesktopShortcut { get; set; } = true;
 
         [Category("3. Installers"), DisplayName("Copy MSIs locally first"),
          Description("Copies the build folder's MSIs to the local cache before installing. Installing straight from the share is slower and fails if the network drops.")]
@@ -100,7 +115,7 @@ namespace ProbablyTheLatest.Settings
         public int MsiTimeoutMinutes { get; set; } = 30;
 
         [Category("4. Implementations"), DisplayName("Implementation library folder"),
-         Description("Root of the implementation DLL library. An implementation's source folder can use {library}, {version} and {build}."),
+         Description("Root of the implementation DLL library. An implementation's source folder can use {library}, {version}, {build} and {bridge}."),
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
         public string ImplementationLibraryFolder { get; set; } = Path.Combine(SettingsStore.DataFolder, "Implementations");
 
@@ -122,6 +137,25 @@ namespace ProbablyTheLatest.Settings
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
         public string BuildShareFolder { get; set; } = "";
 
+        [Category("Builds"), DisplayName("Version folder pattern"),
+         Description("Regular expression for the per-version folders in the build share, for example ArchV.27.20. " +
+                     "Builds are looked for inside them. Empty: builds sit straight in the share.")]
+        public string VersionFolderPattern { get; set; } = @"^ArchV\.\d+\.\d+$";
+
+        [Category("Builds"), DisplayName("Version folder name"),
+         Description("Name of a version's folder, with {version}. Used to find the TransactionBridge folder.")]
+        public string VersionFolderName { get; set; } = "ArchV.{version}";
+
+        [Category("Bridge"), DisplayName("TransactionBridge folder name"),
+         Description("Folder inside the version folder holding the TransactionBridge, for example _TransactionBridge.")]
+        public string BridgeFolderName { get; set; } = "_TransactionBridge";
+
+        [Category("Bridge"), DisplayName("TransactionBridge folder overrides"),
+         Description("One per line: version=other version (27.20=27.19 uses 27.19's TransactionBridge) or version=full folder path. " +
+                     "For versions that don't have their own TransactionBridge folder yet."),
+         Editor(typeof(MultilineStringEditor), typeof(UITypeEditor))]
+        public string BridgeFolderOverrides { get; set; } = "27.20=27.19";
+
         [Category("Builds"), DisplayName("Build folder pattern"),
          Description("Regular expression that finds the build number in a build folder name. It must have a group named build, " +
                      "for example 27.20.26261.1. The version (27.20) is the first two parts of it.")]
@@ -133,7 +167,7 @@ namespace ProbablyTheLatest.Settings
 
         [Category("Install"), DisplayName("Installed product names"),
          Description("Names as they appear in Apps and features (comma separated, * wildcards allowed). Every installed product that matches is uninstalled first.")]
-        public string InstalledProductNames { get; set; } = "";
+        public string InstalledProductNames { get; set; } = "Arch, ArchG1 Service*Controller*";
 
         [Category("Install"), DisplayName("Extra MSI properties"),
          Description("Added to the msiexec install command, for example INSTALLDIR=\"C:\\Arch\".")]
@@ -152,7 +186,8 @@ namespace ProbablyTheLatest.Settings
         public string Name { get; set; } = "New implementation";
 
         [Category("1. Implementation"), DisplayName("Source folder"),
-         Description("Where the DLLs are. Can use {library}, {version} (27.20) and {build} (27.20.26261.1), " +
+         Description("Where the DLLs are. Can use {library}, {version} (27.20), {build} (27.20.26261.1) and {bridge} " +
+                     "(the version's TransactionBridge folder on the share, after overrides), " +
                      "for example {library}\\{version}\\AGT, so one implementation works for every Arch version.")]
         public string SourceFolder { get; set; } = @"{library}\{version}\New implementation";
 
@@ -174,8 +209,9 @@ namespace ProbablyTheLatest.Settings
          Description("Written to that setting for Arch and the service controller. Empty leaves TransactionBridgeConfig.xml alone.")]
         public string BridgeImplementationValue { get; set; } = "";
 
-        public string ExpandSourceFolder(string library, string version, string build) =>
-            (SourceFolder ?? "").Replace("{library}", library ?? "").Replace("{version}", version ?? "").Replace("{build}", build ?? "");
+        public string ExpandSourceFolder(string library, string version, string build, string bridge) =>
+            (SourceFolder ?? "").Replace("{library}", library ?? "").Replace("{version}", version ?? "")
+                                .Replace("{build}", build ?? "").Replace("{bridge}", bridge ?? "");
 
         public static IEnumerable<string> Patterns(string lines) =>
             (lines ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#"));
@@ -228,6 +264,13 @@ namespace ProbablyTheLatest.Settings
         [Description("Never (only DLLs and Arch.ini)")] Never,
     }
 
+    public enum ServiceControllerStart
+    {
+        [Description("As a console")] Console,
+        [Description("As the Windows service")] Service,
+        [Description("Don't start it")] None,
+    }
+
     public class QaEnvironment
     {
         [Category("1. Environment"), Description("For example Zimra 27.20.")]
@@ -260,8 +303,10 @@ namespace ProbablyTheLatest.Settings
         [Category("2. Steps"), DisplayName("Write database into Arch.ini")]
         public bool WriteDatabase { get; set; } = true;
 
-        [Category("2. Steps"), DisplayName("Start service controller afterwards")]
-        public bool StartServiceController { get; set; } = true;
+        [Category("2. Steps"), DisplayName("Start service controller afterwards"), TypeConverter(typeof(EnumDescriptionConverter)),
+         Description("As a console (the Windows service is stopped), as the Windows service, or not at all.")]
+        [XmlElement("ServiceControllerStart")] // the old StartServiceController was a true/false
+        public ServiceControllerStart StartServiceController { get; set; } = ServiceControllerStart.Console;
 
         public override string ToString() => Name;
     }

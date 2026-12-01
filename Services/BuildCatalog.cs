@@ -37,27 +37,78 @@ namespace ProbablyTheLatest.Services
                 throw new DirectoryNotFoundException("Can't reach the build share " + product.BuildShareFolder + ".");
 
             var pattern = new Regex(product.BuildFolderPattern, RegexOptions.IgnoreCase);
+            var versionFolder = string.IsNullOrWhiteSpace(product.VersionFolderPattern) ? null
+                : new Regex(product.VersionFolderPattern, RegexOptions.IgnoreCase);
             var builds = new List<BuildInfo>();
-            foreach (var folder in Directory.GetDirectories(product.BuildShareFolder))
+
+            void Add(string folder)
             {
                 var match = pattern.Match(Path.GetFileName(folder));
                 var build = match.Success ? match.Groups["build"].Value : null;
                 if (string.IsNullOrEmpty(build) || !System.Version.TryParse(build, out var parsed))
-                    continue;
+                    return;
                 builds.Add(new BuildInfo
                 {
                     Build = build,
                     Parsed = parsed,
-                    Version = parsed.Major + "." + parsed.Minor.ToString("00"),
+                    Version = VersionOf(parsed),
                     Folder = folder,
                     Modified = Directory.GetLastWriteTime(folder),
                 });
+            }
+
+            // Builds sit in a folder per version (ArchV.27.20\ArchG1 (Ver 27.20.26261.1) - 27.20.26261.1),
+            // or straight in the share.
+            foreach (var folder in Directory.GetDirectories(product.BuildShareFolder))
+            {
+                if (versionFolder != null && versionFolder.IsMatch(Path.GetFileName(folder)))
+                {
+                    try
+                    {
+                        foreach (var inner in Directory.GetDirectories(folder))
+                            Add(inner);
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                        // A version folder we can't read: skip it.
+                    }
+                }
+                else
+                {
+                    Add(folder);
+                }
             }
 
             builds = builds.OrderBy(b => b.Parsed).ToList();
             Cache[product.Name] = builds;
             return builds;
         }
+
+        public static string VersionOf(Version parsed) => parsed.Major + "." + parsed.Minor.ToString("00");
+
+        /// <summary>
+        /// The TransactionBridge folder for a version: an override from the product's settings,
+        /// otherwise &lt;share&gt;\&lt;version folder&gt;\&lt;bridge folder name&gt;.
+        /// </summary>
+        public static string BridgeFolder(Product product, string version)
+        {
+            version = (version ?? "").Trim();
+            foreach (var line in Implementation.Patterns(product.BridgeFolderOverrides))
+            {
+                var eq = line.IndexOf('=');
+                if (eq <= 0 || line.Substring(0, eq).Trim() != version)
+                    continue;
+                var value = line.Substring(eq + 1).Trim();
+                // "27.20=27.19" means use 27.19's bridge folder.
+                return System.Version.TryParse(value, out _) && !value.Contains("\\")
+                    ? DefaultBridgeFolder(product, value)
+                    : value;
+            }
+            return DefaultBridgeFolder(product, version);
+        }
+
+        private static string DefaultBridgeFolder(Product product, string version) =>
+            Path.Combine(product.BuildShareFolder ?? "", (product.VersionFolderName ?? "{version}").Replace("{version}", version), product.BridgeFolderName ?? "");
 
         public static List<BuildInfo> Cached(Product product) =>
             Cache.TryGetValue(product.Name, out var builds) ? builds : new List<BuildInfo>();

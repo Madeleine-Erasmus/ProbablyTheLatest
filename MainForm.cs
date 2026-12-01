@@ -71,6 +71,7 @@ namespace ProbablyTheLatest
                 split.SplitterDistance = Math.Max(300, ClientSize.Height - 230);
                 Write("Settings: " + SettingsStore.SettingsPath + (File.Exists(SettingsStore.SettingsPath) ? "" : " (new, saved on first change)"), LogKind.Info);
                 await ScanBuilds(quiet: true);
+                await RefreshStatus();
             };
         }
 
@@ -263,7 +264,7 @@ namespace ProbablyTheLatest
         private ComboBox _envCombo;
         private ComboBox _dbCombo;
         private PropertyGrid _envGrid;
-        private Label _envSummary;
+        private TableLayoutPanel _status;
 
         private QaEnvironment CurrentEnvironment => _envCombo.SelectedItem as QaEnvironment;
 
@@ -292,7 +293,17 @@ namespace ProbablyTheLatest
                               MakeButton("Delete", (s, e) => DeleteEnvironment()),
                               MakeLabel("   Database"), _dbCombo);
 
-            _envSummary = new Label { Dock = DockStyle.Top, AutoSize = false, Height = 40, ForeColor = Color.DimGray, Padding = new Padding(3, 4, 0, 0) };
+            var statusBox = new GroupBox { Text = "This PC", Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(8, 4, 8, 4) };
+            _status = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
+            _status.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            _status.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            var scButtons = MakeRow(MakeButton("Refresh", async (s, e) => await RefreshStatus(), busyAware: false),
+                                    MakeButton("Service controller: start as console", async (s, e) => await ServiceControllerAction(ServiceControllerStart.Console)),
+                                    MakeButton("Start as service", async (s, e) => await ServiceControllerAction(ServiceControllerStart.Service)),
+                                    MakeButton("Stop", async (s, e) => await ServiceControllerAction(ServiceControllerStart.None)),
+                                    MakeButton("Desktop shortcut", async (s, e) => await RunBusy("Desktop shortcut", ProcessControl.CreateDesktopShortcut)));
+            statusBox.Controls.Add(scButtons);
+            statusBox.Controls.Add(_status);
 
             _envGrid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false, PropertySort = PropertySort.Categorized };
             _envGrid.PropertyValueChanged += (s, e) =>
@@ -312,7 +323,7 @@ namespace ProbablyTheLatest
             bottom.Dock = DockStyle.Bottom;
 
             page.Controls.Add(_envGrid);
-            page.Controls.Add(_envSummary);
+            page.Controls.Add(statusBox);
             page.Controls.Add(top);
             page.Controls.Add(bottom);
             _tabs.TabPages.Add(page);
@@ -359,15 +370,75 @@ namespace ProbablyTheLatest
             UpdateSummary();
         }
 
-        private void UpdateSummary()
+        private void UpdateSummary() => _ = RefreshStatus();
+
+        private bool _refreshing;
+
+        /// <summary>The quick check at the top of the home screen. Runs in the background so the window stays responsive.</summary>
+        private async Task RefreshStatus()
         {
-            var parts = new List<string>();
-            foreach (var state in _settings.Installed.Where(s => !string.IsNullOrEmpty(s.Build)))
-                parts.Add("Last installed by this tool: " + state.Product + " " + state.Build +
-                          (string.IsNullOrEmpty(state.Implementation) ? "" : " with " + state.Implementation) +
-                          " (" + state.When.ToString("yyyy-MM-dd HH:mm") + ")");
-            parts.Add("Arch.ini points at " + IniService.Describe(_settings.General.ArchIniPath) + ".");
-            _envSummary.Text = string.Join(Environment.NewLine, parts);
+            if (_refreshing)
+                return;
+            _refreshing = true;
+            try
+            {
+                List<StatusLine> lines;
+                try
+                {
+                    lines = await Task.Run(() => StatusService.Check(_settings));
+                }
+                catch (Exception ex)
+                {
+                    lines = new List<StatusLine> { new StatusLine("Status", "couldn't check: " + ex.Message, StatusKind.Attention) };
+                }
+
+                _status.SuspendLayout();
+                _status.Controls.Clear();
+                _status.RowCount = lines.Count;
+                foreach (var line in lines)
+                {
+                    _status.Controls.Add(new Label { Text = line.Label, AutoSize = true, Margin = new Padding(0, 2, 16, 2), ForeColor = Color.DimGray });
+                    _status.Controls.Add(new Label
+                    {
+                        Text = line.Text, AutoSize = true, Margin = new Padding(0, 2, 0, 2),
+                        ForeColor = line.Kind == StatusKind.Good ? Color.ForestGreen : line.Kind == StatusKind.Attention ? Color.DarkOrange : Color.Black,
+                        Font = line.Kind == StatusKind.Attention ? new Font(Font, FontStyle.Bold) : Font,
+                    });
+                }
+                _status.ResumeLayout();
+            }
+            finally
+            {
+                _refreshing = false;
+            }
+        }
+
+        private async Task ServiceControllerAction(ServiceControllerStart action)
+        {
+            await RunBusy("Service controller", log =>
+            {
+                var general = _settings.General;
+                if (action == ServiceControllerStart.None)
+                {
+                    log.Step("Stopping the service controller");
+                    var sc = ProcessControl.FindServiceController(general);
+                    var stopOnly = new GeneralSettings
+                    {
+                        ArchProcessNames = "", ServiceControllerProcessNames = general.ServiceControllerProcessNames,
+                        ServiceName = general.ServiceName, ServiceControllerExe = general.ServiceControllerExe,
+                        ServiceControllerInstallFolder = general.ServiceControllerInstallFolder,
+                        ServiceControllerProductName = general.ServiceControllerProductName,
+                    };
+                    ProcessControl.StopAll(stopOnly, log, dryRun: false);
+                    log.Ok("Stopped" + (sc.ServiceName.Length > 0 ? " (" + sc.DisplayName + ")" : "") + ".");
+                }
+                else
+                {
+                    log.Step("Starting the service controller " + (action == ServiceControllerStart.Console ? "as a console" : "as a service"));
+                    ProcessControl.Start(action, general, log, dryRun: false);
+                }
+            });
+            await RefreshStatus();
         }
 
         private void AddEnvironment(bool copy)
@@ -534,6 +605,15 @@ namespace ProbablyTheLatest
         /// <summary>The version used to fill {version}: the current environment's.</summary>
         private string CurrentVersion() => CurrentEnvironment?.Version?.Trim() ?? "";
 
+        /// <summary>The implementation's source folder for the current environment's version and build.</summary>
+        private string SourceFolderFor(Implementation impl)
+        {
+            var env = CurrentEnvironment;
+            var product = env == null ? _settings.Products.FirstOrDefault() : _settings.FindProduct(env.Product);
+            var bridge = product == null ? "" : BuildCatalog.BridgeFolder(product, CurrentVersion());
+            return impl.ExpandSourceFolder(_settings.General.ImplementationLibraryFolder, CurrentVersion(), env?.Build ?? "", bridge);
+        }
+
         private async Task CheckImplementationFiles()
         {
             if (!(_implList.SelectedItem is Implementation impl))
@@ -541,7 +621,7 @@ namespace ProbablyTheLatest
             var version = CurrentVersion();
             await RunBusy("Check files", log =>
             {
-                var source = impl.ExpandSourceFolder(_settings.General.ImplementationLibraryFolder, version, CurrentEnvironment?.Build ?? "");
+                var source = SourceFolderFor(impl);
                 log.Step(impl.Name + " for " + (version.Length > 0 ? version : "(no version)") + ": " + source);
                 if (!Directory.Exists(source))
                 {
@@ -563,14 +643,26 @@ namespace ProbablyTheLatest
         {
             if (!(_implList.SelectedItem is Implementation impl))
                 return;
-            OpenFolder(impl.ExpandSourceFolder(_settings.General.ImplementationLibraryFolder, CurrentVersion(), CurrentEnvironment?.Build ?? ""));
+            OpenFolder(SourceFolderFor(impl));
         }
 
         private async Task ExtractBridge()
         {
             string msi;
-            using (var dialog = new OpenFileDialog { Title = "Bridge installer", Filter = "Windows Installer (*.msi)|*.msi" })
+            var env = CurrentEnvironment;
+            var product = env == null ? _settings.Products.FirstOrDefault() : _settings.FindProduct(env.Product);
+            var bridgeFolder = product == null ? "" : BuildCatalog.BridgeFolder(product, CurrentVersion());
+            using (var dialog = new OpenFileDialog { Title = "Bridge installer", Filter = "Windows Installer (*.msi)|*.msi|All files (*.*)|*.*" })
             {
+                try
+                {
+                    if (bridgeFolder.Length > 0 && Directory.Exists(bridgeFolder))
+                        dialog.InitialDirectory = bridgeFolder;
+                }
+                catch (IOException)
+                {
+                    // Share not reachable: start wherever Windows likes.
+                }
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                     return;
                 msi = dialog.FileName;
