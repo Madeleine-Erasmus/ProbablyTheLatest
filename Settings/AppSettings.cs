@@ -59,9 +59,12 @@ namespace ProbablyTheLatest.Settings
         public string ArchProductName { get; set; } = "Arch";
 
         [Category("1. Arch"), DisplayName("Arch install folder"),
-         Description("Implementation DLLs for Arch are copied here. Leave empty to use the folder the installer used."),
+         Description("Implementation DLLs for Arch are copied here. When this folder doesn't exist, the folder the installer " +
+                     "recorded is used. Empty: always the installer's folder."),
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
-        public string ArchInstallFolder { get; set; } = "";
+        public string ArchInstallFolder { get; set; } = DefaultArchInstallFolder;
+
+        public const string DefaultArchInstallFolder = @"C:\Program Files (x86)\Spinnaker Software\ArchG1\";
 
         [Category("1. Arch"), DisplayName("Arch bridge config folder"),
          Description("Where Arch's TransactionBridge reads TransactionBridgeConfig.xml."),
@@ -403,6 +406,10 @@ namespace ProbablyTheLatest.Settings
          Description("A specific build such as 27.20.26240.1, or empty for the latest build of the version."),
          TypeConverter(typeof(BuildNameConverter))]
         public string Build { get; set; } = "";
+
+        /// <summary>A TransactionBridge build such as 2.22.26083.3, or empty for the newest.</summary>
+        [Browsable(false)]
+        public string BridgeBuild { get; set; } = "";
 
         /// <summary>The product's apps this environment installs. Empty: the ones ticked for new environments.</summary>
         [Browsable(false)]

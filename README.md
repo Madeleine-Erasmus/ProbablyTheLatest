@@ -83,6 +83,10 @@ nothing, into `%LOCALAPPDATA%\ProbablyTheLatest\BridgeFiles`.
 
 ## TransactionBridge folder
 
+The TransactionBridge folder holds a build folder per Bridge build, such as
+`TransactionBridge_Imp (Ver 2.22.26083.3) - 2.22.26083.3`. A switch uses the newest one, or the build pinned in step 2 of the
+setup window. Its DLLs are used as they are, or its installer is unpacked once if it only holds an MSI.
+
 Each version folder on the share has a `_TransactionBridge` folder (`ArchV.27.19\_TransactionBridge`). A version that doesn't
 have one yet can borrow another's: Options > Products > "TransactionBridge folder overrides" holds lines like `27.20=27.19`
 (the default), or `27.20=\\server\some\folder`.

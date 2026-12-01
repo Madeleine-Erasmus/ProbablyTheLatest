@@ -145,7 +145,7 @@ namespace ProbablyTheLatest.Services
                     foreach (var implementation in new[] { common }.Concat(implementations))
                     {
                         if (implementation.UsesBridgeFiles && bridgeFiles == null)
-                            bridgeFiles = BridgeFiles.Resolve(product, build.Version, general, log, dryRun);
+                            bridgeFiles = BridgeFiles.Resolve(product, build.Version, environment.BridgeBuild, general, log, dryRun);
                         var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build, bridgeFolder, bridgeFiles ?? "");
                         if (implementation != common)
                             log.Info(implementation.Name + " from " + source);
@@ -236,8 +236,14 @@ namespace ProbablyTheLatest.Services
         }
 
         /// <summary>The Arch install folder from Options, or the folder Windows recorded for the installed Arch.</summary>
-        public static string ArchFolder(GeneralSettings general) =>
-            !string.IsNullOrWhiteSpace(general.ArchInstallFolder) ? general.ArchInstallFolder : MsiService.InstallFolder(general.ArchProductName);
+        public static string ArchFolder(GeneralSettings general)
+        {
+            var configured = (general.ArchInstallFolder ?? "").Trim();
+            if (configured.Length > 0 && Directory.Exists(configured))
+                return configured;
+            var detected = MsiService.InstallFolder(general.ArchProductName);
+            return detected.Length > 0 ? detected : configured;
+        }
 
         /// <summary>The service controller install folder from Options, or found from the installer and its Windows service.</summary>
         public static string ServiceControllerFolder(GeneralSettings general) =>

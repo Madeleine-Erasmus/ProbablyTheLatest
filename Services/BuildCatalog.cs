@@ -107,6 +107,31 @@ namespace ProbablyTheLatest.Services
             return DefaultBridgeFolder(product, version);
         }
 
+        /// <summary>
+        /// The TransactionBridge builds in the version's TransactionBridge folder, oldest first: sub folders such as
+        /// "TransactionBridge_Imp (Ver 2.22.26083.3) - 2.22.26083.3". Empty when the folder holds no build folders.
+        /// </summary>
+        public static List<BuildInfo> BridgeBuilds(Product product, string version)
+        {
+            var folder = BridgeFolder(product, version);
+            if (!Directory.Exists(folder))
+                return new List<BuildInfo>();
+            var pattern = new Regex(product.BuildFolderPattern, RegexOptions.IgnoreCase);
+            var result = new List<BuildInfo>();
+            foreach (var sub in Directory.GetDirectories(folder))
+            {
+                var match = pattern.Match(Path.GetFileName(sub));
+                if (!match.Success || !System.Version.TryParse(match.Groups["build"].Value, out var parsed))
+                    continue;
+                result.Add(new BuildInfo
+                {
+                    Build = match.Groups["build"].Value, Parsed = parsed, Folder = sub, Version = parsed.Major + "." + parsed.Minor,
+                    Modified = Directory.GetLastWriteTime(sub),
+                });
+            }
+            return result.OrderBy(b => b.Parsed).ToList();
+        }
+
         private static string DefaultBridgeFolder(Product product, string version) =>
             Path.Combine(product.BuildShareFolder ?? "", (product.VersionFolderName ?? "{version}").Replace("{version}", version), product.BridgeFolderName ?? "");
 

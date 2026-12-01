@@ -14,14 +14,33 @@ namespace ProbablyTheLatest.Services
     {
         public static string ExtractRoot => Path.Combine(SettingsStore.DataFolder, "BridgeFiles");
 
-        public static string Resolve(Product product, string version, GeneralSettings general, Log log, bool dryRun)
+        public static string Resolve(Product product, string version, GeneralSettings general, Log log, bool dryRun) =>
+            Resolve(product, version, "", general, log, dryRun);
+
+        /// <summary>
+        /// The folder with the TransactionBridge DLLs for the version. When the TransactionBridge folder holds build
+        /// folders (TransactionBridge_Imp (Ver 2.22.26083.3) - 2.22.26083.3), the pinned build or the newest is used.
+        /// </summary>
+        public static string Resolve(Product product, string version, string bridgeBuild, GeneralSettings general, Log log, bool dryRun)
         {
             var bridge = BuildCatalog.BridgeFolder(product, version);
             if (!Directory.Exists(bridge))
                 throw new DirectoryNotFoundException("TransactionBridge folder for " + version + " not found: " + bridge +
                                                      ". Add an override on Options > Products, for example " + version + "=27.19.");
 
-            var withDlls = FolderWithImplementations(bridge, SearchOption.TopDirectoryOnly);
+            var label = "";
+            var builds = BuildCatalog.BridgeBuilds(product, version);
+            if (builds.Count > 0)
+            {
+                var chosen = string.IsNullOrWhiteSpace(bridgeBuild) ? builds.Last()
+                    : builds.FirstOrDefault(b => b.Build == bridgeBuild.Trim())
+                      ?? throw new DirectoryNotFoundException("TransactionBridge build " + bridgeBuild + " isn't in " + bridge + ".");
+                log.Info("TransactionBridge build " + chosen.Build + (string.IsNullOrWhiteSpace(bridgeBuild) ? " (latest)" : "") + ": " + chosen.Folder);
+                bridge = chosen.Folder;
+                label = chosen.Build;
+            }
+
+            var withDlls = FolderWithImplementations(bridge, builds.Count > 0 ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
             if (withDlls != null)
                 return withDlls;
 
@@ -37,7 +56,7 @@ namespace ProbablyTheLatest.Services
             {
                 // One folder per installer file and date, so a new Bridge build is unpacked again.
                 var stamp = File.GetLastWriteTimeUtc(msi).ToString("yyyyMMddHHmmss");
-                var target = Path.Combine(ExtractRoot, version, Path.GetFileNameWithoutExtension(msi) + "_" + stamp);
+                var target = Path.Combine(ExtractRoot, version, (label.Length > 0 ? label + "\\" : "") + Path.GetFileNameWithoutExtension(msi) + "_" + stamp);
                 if (!Directory.Exists(target))
                 {
                     if (dryRun)

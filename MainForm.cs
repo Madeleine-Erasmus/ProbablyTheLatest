@@ -377,6 +377,8 @@ namespace ProbablyTheLatest
             else
             {
                 Add("Build", (env.Product + " " + env.Version).Trim() + (string.IsNullOrWhiteSpace(env.Build) ? ", latest build" : ", build " + env.Build));
+                if (!string.IsNullOrWhiteSpace(env.BridgeBuild))
+                    Add("TransactionBridge", "build " + env.BridgeBuild);
                 var apps = env.AppsFor(_settings.FindProduct(env.Product));
                 Add("Installs", apps.Count == 0 ? "nothing" : string.Join(", ", apps.Select(a => a.Name)));
                 foreach (var choice in env.Chosen())
@@ -758,7 +760,7 @@ namespace ProbablyTheLatest
             var version = CurrentVersion();
             var bridge = product == null ? "" : BuildCatalog.BridgeFolder(product, version);
             var bridgeFiles = product != null && impl.UsesBridgeFiles
-                ? BridgeFiles.Resolve(product, version, _settings.General, log ?? new Log((t, k) => { }), dryRun: !unpack)
+                ? BridgeFiles.Resolve(product, version, env?.BridgeBuild ?? "", _settings.General, log ?? new Log((t, k) => { }), dryRun: !unpack)
                 : "";
             return impl.ExpandSourceFolder(_settings.General.ImplementationLibraryFolder, version, env?.Build ?? "", bridge, bridgeFiles);
         }

@@ -33,6 +33,7 @@ namespace ProbablyTheLatest
         private List<string> _appsWanted;
 
         // Step 2
+        private readonly ComboBox _bridgeBuild = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 200 };
         private readonly Dictionary<string, ComboBox> _types = new Dictionary<string, ComboBox>(StringComparer.OrdinalIgnoreCase);
 
         // Step 3
@@ -179,6 +180,10 @@ namespace ProbablyTheLatest
         private Control BuildStep2()
         {
             var panel = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0) };
+            var bridgeRow = Fields();
+            AddField(bridgeRow, "TransactionBridge build", _bridgeBuild, "the newest TransactionBridge_Imp build each time, or pin one");
+            _bridgeBuild.DropDown += (s, e) => FillBridgeBuilds();
+            panel.Controls.Add(bridgeRow);
             panel.Controls.Add(Hint("Pick one implementation for each type this environment uses, for example Fiscal Zimra and EFT Adyen. " +
                                     "Leave the others on (none). Their DLLs are copied and they are set in TransactionBridgeConfig.xml."));
             var table = Fields();
@@ -310,6 +315,7 @@ namespace ProbablyTheLatest
             _version.Text = env.Version ?? "";
             FillBuilds();
             _build.Text = string.IsNullOrWhiteSpace(env.Build) ? LatestText : env.Build;
+            _bridgeBuild.Text = string.IsNullOrWhiteSpace(env.BridgeBuild) ? LatestText : env.BridgeBuild;
 
             foreach (var pair in _types)
             {
@@ -360,6 +366,26 @@ namespace ProbablyTheLatest
                     Text = app.Name, AutoSize = true, Margin = new Padding(3, 5, 12, 3),
                     Checked = ticked.Count == 0 ? app.InstallByDefault : ticked.Any(t => AppSettings.Same(t, app.Name)),
                 });
+        }
+
+        /// <summary>Lists the TransactionBridge builds of the version when the list is opened (it reads the share).</summary>
+        private void FillBridgeBuilds()
+        {
+            var text = _bridgeBuild.Text;
+            _bridgeBuild.Items.Clear();
+            _bridgeBuild.Items.Add(LatestText);
+            var product = _settings.FindProduct(_product.SelectedItem as string);
+            try
+            {
+                if (product != null)
+                    foreach (var build in Enumerable.Reverse(BuildCatalog.BridgeBuilds(product, _version.Text.Trim())))
+                        _bridgeBuild.Items.Add(build.Build);
+            }
+            catch (Exception)
+            {
+                // Share not reachable: the field can still be typed in.
+            }
+            _bridgeBuild.Text = string.IsNullOrWhiteSpace(text) ? LatestText : text;
         }
 
         private List<string> TickedApps() => _apps.Controls.OfType<CheckBox>().Where(c => c.Checked).Select(c => c.Text).ToList();
@@ -531,6 +557,7 @@ namespace ProbablyTheLatest
             env.Version = _version.Text.Trim();
             env.Build = _build.Text.Trim() == LatestText ? "" : _build.Text.Trim();
             env.Apps = TickedApps();
+            env.BridgeBuild = _bridgeBuild.Text.Trim() == LatestText ? "" : _bridgeBuild.Text.Trim();
             foreach (var pair in _types)
                 env.Set(pair.Key, pair.Value.SelectedItem as string == NoneText ? "" : pair.Value.SelectedItem as string);
             env.Database = _addNew.Checked ? _dbName.Text.Trim() : (_savedDb.SelectedItem as string == NoneText ? "" : _savedDb.SelectedItem as string ?? "");
@@ -548,7 +575,8 @@ namespace ProbablyTheLatest
             {
                 env.Name + ": " + env.Product + " " + env.Version + ", " + (env.Build.Length == 0 ? "latest build" : "build " + env.Build),
                 "Installs: " + (env.Apps.Count == 0 ? "nothing" : string.Join(", ", env.Apps)),
-                env.Chosen().Any() ? "Bridge: " + env.DescribeBridge() : "Bridge: no implementations",
+                (env.Chosen().Any() ? "Bridge: " + env.DescribeBridge() : "Bridge: no implementations") +
+                    (env.BridgeBuild.Length == 0 ? ", newest TransactionBridge build" : ", TransactionBridge build " + env.BridgeBuild),
                 env.Database.Length > 0 ? "Database: " + env.Database + (_addNew.Checked ? " (new)" : "") : "Database: Arch.ini is left alone",
                 "Reinstall: " + Describe(env.Reinstall).ToLowerInvariant() + ". Service controller: " + Describe(env.StartServiceController).ToLowerInvariant() + ".",
             };

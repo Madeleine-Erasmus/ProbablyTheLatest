@@ -54,6 +54,9 @@ namespace ProbablyTheLatest.Settings
                     app.AlsoUninstall = Product.DefaultServiceControllerRemove;
                 }
             }
+            // Saved before there was a default Arch install folder.
+            if (string.IsNullOrWhiteSpace(settings.General.ArchInstallFolder))
+                settings.General.ArchInstallFolder = GeneralSettings.DefaultArchInstallFolder;
             if (settings.General.ServiceControllerExe == "ArchG1UIServiceController.exe")
                 settings.General.ServiceControllerExe = "";
         }
