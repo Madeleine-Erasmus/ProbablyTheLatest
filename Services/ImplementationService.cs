@@ -9,16 +9,14 @@ namespace ProbablyTheLatest.Services
     /// <summary>A folder that gets implementation DLLs: Arch or the service controller.</summary>
     public sealed class CopyTarget
     {
-        public CopyTarget(string name, string folder, string patterns)
+        public CopyTarget(string name, string folder)
         {
             Name = name;
             Folder = folder;
-            Patterns = patterns;
         }
 
         public string Name { get; }
         public string Folder { get; }
-        public string Patterns { get; }
     }
 
     /// <summary>
@@ -41,7 +39,7 @@ namespace ProbablyTheLatest.Services
         }
 
         public static void Copy(Implementation implementation, string sourceFolder, IEnumerable<CopyTarget> targets,
-                                InstalledState state, Log log, bool dryRun)
+                                bool replaceExisting, InstalledState state, Log log, bool dryRun)
         {
             if (!Directory.Exists(sourceFolder))
                 throw new DirectoryNotFoundException("The " + implementation.Name + " source folder " + sourceFolder + " doesn't exist. " +
@@ -51,7 +49,7 @@ namespace ProbablyTheLatest.Services
             var copied = 0;
             foreach (var target in targets)
             {
-                var matches = Resolve(sourceFolder, target.Patterns);
+                var matches = Resolve(sourceFolder, implementation.Files);
                 if (matches.Count == 0)
                     continue;
                 if (string.IsNullOrWhiteSpace(target.Folder))
@@ -67,6 +65,13 @@ namespace ProbablyTheLatest.Services
                     foreach (var file in match.Value)
                     {
                         var destination = Path.Combine(target.Folder, Path.GetFileName(file));
+                        var isBridge = Path.GetFileName(file).StartsWith("TransactionBridge", StringComparison.OrdinalIgnoreCase);
+                        var ours = state.CopiedFiles.Any(c => string.Equals(c.Target, destination, StringComparison.OrdinalIgnoreCase));
+                        if (!isBridge && !replaceExisting && !ours && File.Exists(destination))
+                        {
+                            log.Info(target.Name + ": " + Path.GetFileName(file) + " is already there, kept");
+                            continue;
+                        }
                         log.Info(target.Name + ": " + (dryRun ? "would copy " : "copying ") + Path.GetFileName(file));
                         copied++;
                         if (dryRun)
@@ -91,7 +96,7 @@ namespace ProbablyTheLatest.Services
             }
 
             if (copied == 0)
-                log.Warn(implementation.Name + " has no files listed for Arch or the service controller.");
+                log.Warn(implementation.Name + " copied nothing. Check its files and the Copy to Arch / service controller ticks.");
         }
 
         /// <summary>Puts back the files the last implementation replaced, and removes the ones it added.</summary>

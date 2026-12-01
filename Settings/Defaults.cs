@@ -1,6 +1,6 @@
 namespace ProbablyTheLatest.Settings
 {
-    /// <summary>First-run settings: the Arch build share and a sample AGT and Zimra set-up for 27.20.</summary>
+    /// <summary>First-run settings: the Arch build share and sample Zimra and AGT 27.20 environments.</summary>
     internal static class Defaults
     {
         public static AppSettings Create()
@@ -13,19 +13,7 @@ namespace ProbablyTheLatest.Settings
                 InstalledProductNames = "ArchG1*",
             });
 
-            foreach (var name in new[] { "AGT", "Zimra" })
-            {
-                settings.Implementations.Add(new Implementation
-                {
-                    Name = name,
-                    SourceFolder = @"{library}\{version}\" + name,
-                    ArchFiles = "TransactionBridge_" + name + "*.dll",
-                    ServiceControllerFiles = "TransactionBridge_" + name + "*.dll",
-                    BridgeImplementationType = "Fiscal",
-                    BridgeImplementationValue = name,
-                });
-            }
-
+            // Implementations come from Implementations.xml (see ImplementationStore).
             settings.Environments.Add(new QaEnvironment { Name = "Zimra 27.20", Product = "Arch", Version = "27.20", Implementation = "Zimra" });
             settings.Environments.Add(new QaEnvironment { Name = "AGT 27.20", Product = "Arch", Version = "27.20", Implementation = "AGT" });
             settings.LastEnvironment = "Zimra 27.20";

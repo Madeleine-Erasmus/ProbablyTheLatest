@@ -31,6 +31,7 @@ namespace ProbablyTheLatest.Settings
                 settings = Defaults.Create();
             }
 
+            settings.Implementations = ImplementationStore.Load(settings.General, out _);
             Current = settings;
             return settings;
         }
@@ -58,6 +59,7 @@ namespace ProbablyTheLatest.Settings
                 File.Replace(temp, SettingsPath, SettingsPath + ".bak");
             else
                 File.Move(temp, SettingsPath);
+            ImplementationStore.Save(settings.General, settings.Implementations);
 
             Current = settings;
         }

@@ -18,6 +18,8 @@ namespace ProbablyTheLatest.Settings
     {
         public GeneralSettings General { get; set; } = new GeneralSettings();
         public List<Product> Products { get; set; } = new List<Product>();
+        /// <summary>Kept in their own file (see ImplementationStore), not in settings.xml.</summary>
+        [XmlIgnore]
         public List<Implementation> Implementations { get; set; } = new List<Implementation>();
         public List<DbProfile> DbProfiles { get; set; } = new List<DbProfile>();
         public List<QaEnvironment> Environments { get; set; } = new List<QaEnvironment>();
@@ -114,6 +116,17 @@ namespace ProbablyTheLatest.Settings
         [Category("3. Installers"), DisplayName("Install timeout (minutes)")]
         public int MsiTimeoutMinutes { get; set; } = 30;
 
+        [Category("4. Implementations"), DisplayName("Implementations file"),
+         Description("The editable list of implementations and their files. Empty: %LOCALAPPDATA%\\ProbablyTheLatest\\Implementations.xml, " +
+                     "started from the Implementations.xml that ships with the app. Point it at a shared file to share edits with the team."),
+         Editor(typeof(FileNameEditor), typeof(UITypeEditor))]
+        public string ImplementationsFile { get; set; } = "";
+
+        [Category("4. Implementations"), DisplayName("Replace DLLs that are already there"),
+         Description("Off: third-party DLLs (Newtonsoft.Json and so on) are only copied when the folder doesn't have them yet, because Arch may need its own version. " +
+                     "TransactionBridge_* files are always copied.")]
+        public bool ReplaceExistingDependencies { get; set; }
+
         [Category("4. Implementations"), DisplayName("Implementation library folder"),
          Description("Root of the implementation DLL library. An implementation's source folder can use {library}, {version}, {build} and {bridge}."),
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
@@ -182,24 +195,29 @@ namespace ProbablyTheLatest.Settings
     /// </summary>
     public class Implementation
     {
-        [Category("1. Implementation"), Description("For example AGT or Zimra.")]
+        [Category("1. Implementation"), Description("For example AGT or Zimra. Matches the feature name in the Bridge installer.")]
         public string Name { get; set; } = "New implementation";
 
+        [Category("1. Implementation")]
+        public string Description { get; set; } = "";
+
         [Category("1. Implementation"), DisplayName("Source folder"),
-         Description("Where the DLLs are. Can use {library}, {version} (27.20), {build} (27.20.26261.1) and {bridge} " +
-                     "(the version's TransactionBridge folder on the share, after overrides), " +
-                     "for example {library}\\{version}\\AGT, so one implementation works for every Arch version.")]
-        public string SourceFolder { get; set; } = @"{library}\{version}\New implementation";
+         Description("Where the files are. {bridgefiles} is the unpacked TransactionBridge installer for the version (it is unpacked " +
+                     "automatically from the version's _TransactionBridge folder). Can also use {bridge} (that folder itself), " +
+                     "{library}, {version} (27.20) and {build} (27.20.26261.1).")]
+        public string SourceFolder { get; set; } = "{bridgefiles}";
 
-        [Category("2. Files"), DisplayName("Copy to Arch"),
-         Description("One file pattern per line, relative to the source folder, for example TransactionBridge_AGT.dll or AGT\\*.dll. Empty copies nothing to Arch."),
+        [Category("2. Files"), DisplayName("Files"),
+         Description("One file name or pattern per line, relative to the source folder. Taken from the Bridge installer's feature for this implementation. " +
+                     "Add a line here when a file is missing. Lines starting with # are ignored."),
          Editor(typeof(MultilineStringEditor), typeof(UITypeEditor))]
-        public string ArchFiles { get; set; } = "";
+        public string Files { get; set; } = "";
 
-        [Category("2. Files"), DisplayName("Copy to service controller"),
-         Description("One file pattern per line, relative to the source folder. Empty copies nothing to the service controller."),
-         Editor(typeof(MultilineStringEditor), typeof(UITypeEditor))]
-        public string ServiceControllerFiles { get; set; } = "";
+        [Category("2. Files"), DisplayName("Copy to Arch")]
+        public bool CopyToArch { get; set; } = true;
+
+        [Category("2. Files"), DisplayName("Copy to service controller")]
+        public bool CopyToServiceController { get; set; } = true;
 
         [Category("3. Bridge config"), DisplayName("Implementation type"), TypeConverter(typeof(ImplementationTypeConverter)),
          Description("Which <...Implementation> setting in TransactionBridgeConfig.xml to set: Fiscal, EFT, Loyalty and so on.")]
@@ -209,9 +227,11 @@ namespace ProbablyTheLatest.Settings
          Description("Written to that setting for Arch and the service controller. Empty leaves TransactionBridgeConfig.xml alone.")]
         public string BridgeImplementationValue { get; set; } = "";
 
-        public string ExpandSourceFolder(string library, string version, string build, string bridge) =>
+        public bool UsesBridgeFiles => (SourceFolder ?? "").IndexOf("{bridgefiles}", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        public string ExpandSourceFolder(string library, string version, string build, string bridge, string bridgeFiles = "") =>
             (SourceFolder ?? "").Replace("{library}", library ?? "").Replace("{version}", version ?? "")
-                                .Replace("{build}", build ?? "").Replace("{bridge}", bridge ?? "");
+                                .Replace("{build}", build ?? "").Replace("{bridgefiles}", bridgeFiles ?? "").Replace("{bridge}", bridge ?? "");
 
         public static IEnumerable<string> Patterns(string lines) =>
             (lines ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#"));

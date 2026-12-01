@@ -20,4 +20,9 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Default implementations and their files. Copied next to the exe; each user's own copy is in %LOCALAPPDATA%. -->
+    <None Update="Implementations.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

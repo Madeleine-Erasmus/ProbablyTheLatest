@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ProbablyTheLatest.Settings;
@@ -90,14 +91,17 @@ namespace ProbablyTheLatest.Services
                     if (!reinstall)
                         ImplementationService.Undo(state, log, dryRun);
 
-                    var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build,
-                                                                   BuildCatalog.BridgeFolder(product, build.Version));
+                    var bridgeFolder = BuildCatalog.BridgeFolder(product, build.Version);
+                    var bridgeFiles = implementation.UsesBridgeFiles ? BridgeFiles.Resolve(product, build.Version, general, log, dryRun) : "";
+                    var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build, bridgeFolder, bridgeFiles);
                     log.Info("From " + source);
-                    ImplementationService.Copy(implementation, source, new[]
-                    {
-                        new CopyTarget("Arch", archFolder, implementation.ArchFiles),
-                        new CopyTarget("Service controller", scFolder, implementation.ServiceControllerFiles),
-                    }, state, log, dryRun);
+                    var targets = new List<CopyTarget>();
+                    if (implementation.CopyToArch)
+                        targets.Add(new CopyTarget("Arch", archFolder));
+                    if (implementation.CopyToServiceController)
+                        targets.Add(new CopyTarget("Service controller", scFolder));
+                    if (!dryRun || Directory.Exists(source))
+                        ImplementationService.Copy(implementation, source, targets, general.ReplaceExistingDependencies, state, log, dryRun);
                     if (!dryRun)
                         state.Implementation = implementation.Name;
 

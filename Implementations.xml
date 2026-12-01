@@ -1,0 +1,836 @@
+<?xml version="1.0"?>
+<!-- Generated from TransactionBridge Trunk.DNF Setup\WIX Setup Package\Product.wxs. Edit freely: add a line to Files when a DLL is missing. -->
+<Implementations xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Implementation>
+    <Name>ABSA</Name>
+    <Description>ABSA</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_ABSA.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Adyen</Name>
+    <Description>Adyen</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Adyen.dll&#xD;
+# GeneratedComponentAdyenGroup is generated when the installer is built: check its files&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>AfricanResonance</Name>
+    <Description>AfricanResonance</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_AfricanResonance.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>AGT</Name>
+    <Description>AGT</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_AGT.dll&#xD;
+Microsoft.IdentityModel.Tokens.dll&#xD;
+Microsoft.IdentityModel.Logging.dll&#xD;
+Microsoft.IdentityModel.Abstractions.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType>Fiscal</BridgeImplementationType>
+    <BridgeImplementationValue>AGT</BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>AirtimeCity</Name>
+    <Description>AirtimeCity</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_AirtimeCity.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Alhamrani</Name>
+    <Description>Alhamrani</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Alhamrani.dll&#xD;
+CUSTOMDLL.dll&#xD;
+CSHARPDLL.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Altech</Name>
+    <Description>Altech</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Altech.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>AnkerPay</Name>
+    <Description>AnkerPay</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_AnkerPay.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>ArchCRM</Name>
+    <Description>ArchCRM</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_ArchCRM.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+HtmlAgilityPack.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>ArchEnterprise</Name>
+    <Description>ArchEnterprise (Serial Number)</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_ArchEnterprise.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>ArchEStorePayment</Name>
+    <Description>ArchEStorePayment</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_ArchEStorePayment.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>ArchLoyalty</Name>
+    <Description>ArchLoyalty</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Arch.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>BluLabel</Name>
+    <Description>BluLabel</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_BluLabel.dll&#xD;
+AMSGatewayReg.bat&#xD;
+AMSGatewayClientSimpleActiveXControl.ocx&#xD;
+AxInterop.AMSGatewayClientSimpleActiveXControl.dll&#xD;
+Interop.AMSGatewayClientSimpleActiveXControl.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Capillary</Name>
+    <Description>Capillary (Blue Label)</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Capillary.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>CashGuard</Name>
+    <Description>CashGuard</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_CashGuard.dll&#xD;
+CashBIPRO.dll&#xD;
+cglogics.dll&#xD;
+cglogicswinapi.h&#xD;
+cgstatus.h&#xD;
+cglogics.lib&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Concorde</Name>
+    <Description>Concorde</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Concorde.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>DataSmart</Name>
+    <Description>DataSmart</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_DataSmart.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Devices</Name>
+    <Description>Devices</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Devices.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>EasyPay</Name>
+    <Description>EasyPay</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_EasyPay.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>EFTCorp</Name>
+    <Description>EFTCorp</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_EFTCorp.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>ESocketPOS</Name>
+    <Description>ESocketPOS</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_ESocketPOS.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Finclude</Name>
+    <Description>Finclude</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Finclude.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>FincludeDynamic</Name>
+    <Description>FincludeDynamic</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_FincludeDynamic.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>FNB</Name>
+    <Description>FNB</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_FNB.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Fuel</Name>
+    <Description>Fuel</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Fuel.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>GloCell</Name>
+    <Description>GloCell</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_GloCell.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Hilton</Name>
+    <Description>Hilton</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Hilton.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Ideal</Name>
+    <Description>Ideal Prepaid</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Ideal.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Infinity</Name>
+    <Description>Infinity</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Infinity.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Innervation</Name>
+    <Description>Innervation</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Innervation.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>KaapAgri</Name>
+    <Description>KaapAgri</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_KaapAgri.dll&#xD;
+TransactionBridge_Devices.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Kineto</Name>
+    <Description>Kineto</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Kineto.dll&#xD;
+niso8583.xml&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Linkly</Name>
+    <Description>Linkly</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Linkly.dll&#xD;
+PCEFTPOS.EFTClient.IPInterface.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>LoyaltyBox</Name>
+    <Description>LoyaltyBox</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_LoyaltyBox.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Mobilitrix</Name>
+    <Description>Mobilitrix</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Mobilitrix.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>MobiPay</Name>
+    <Description>MobiPay</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_MobiPay.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>MRA</Name>
+    <Description>MRA</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_MRA.dll&#xD;
+test1-1.txt&#xD;
+test1-2.txt&#xD;
+test1-3.txt&#xD;
+test2.txt&#xD;
+test3.txt&#xD;
+test5.txt&#xD;
+test6.txt&#xD;
+test7.txt&#xD;
+config.vbs&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType>Fiscal</BridgeImplementationType>
+    <BridgeImplementationValue>MRA</BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Nedbank</Name>
+    <Description>Nedbank</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Nedbank.dll&#xD;
+TransactionBridge_Nedbank_EXAMPLE.xml&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Nomad</Name>
+    <Description>Nomad</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Nomad.dll&#xD;
+Agproxy.dll&#xD;
+Async.dll&#xD;
+Sockets.dll&#xD;
+Utility.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>OneOne</Name>
+    <Description>OneOne</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_OneOne.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>RevMax</Name>
+    <Description>RevMax</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_RevMax.dll&#xD;
+RevmaxAPI.dll&#xD;
+WormAPI.dll&#xD;
+RestSharp.dll&#xD;
+RevMaxZLive.exe&#xD;
+LiveZ2.exe&#xD;
+SQLite.Designer.dll&#xD;
+SQLite.Interop.dll&#xD;
+System.Data.SQLite.dll&#xD;
+System.Data.SQLite.EF6.dll&#xD;
+System.Data.SQLite.Linq.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType>Fiscal</BridgeImplementationType>
+    <BridgeImplementationValue>RevMax</BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>RSL</Name>
+    <Description>RSL</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_RSL.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>SafePay</Name>
+    <Description>SafePay</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_SafePay.dll&#xD;
+ccc.dll&#xD;
+CCC.NET.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Sandulela</Name>
+    <Description>Sandulela</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Sandulela.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>SnackPay</Name>
+    <Description>SnackPay</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_SnackPay.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>SnappiStore</Name>
+    <Description>SnappiStore</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_SnappiStore.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Stowe</Name>
+    <Description>Stowe (Fuel)</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Stowe.dll&#xD;
+StoweDBDataBase.dll&#xD;
+StoweBLStoweDataProvider.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Syntell</Name>
+    <Description>Syntell</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Syntell.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>TransactionJunction</Name>
+    <Description>Transaction Junction</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_TransactionJunction.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>TYME</Name>
+    <Description>TYME</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_TYME.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Vas</Name>
+    <Description>Vas</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_MMVas.dll&#xD;
+MMVasBrowser.exe&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>VirtualPayments</Name>
+    <Description>VirtualPayments</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_VirtualPayments.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll&#xD;
+Newtonsoft.Json.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>VoucherCloud</Name>
+    <Description>VoucherCloud</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_VoucherCloud.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>VPS</Name>
+    <Description>VPS</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_VPS.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>WiGroup</Name>
+    <Description>WiGroup</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_WiGroup.dll&#xD;
+WiGroupDetect.dll&#xD;
+libiconv-2.dll&#xD;
+libzbar-0.dll&#xD;
+WiGroup_QR_Detect.exe&#xD;
+SerialBuzzer.cfg&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>YoyoGroup</Name>
+    <Description>YoyoGroup</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Yoyo.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType></BridgeImplementationType>
+    <BridgeImplementationValue></BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Zatca</Name>
+    <Description>Zatca</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Zatca.dll&#xD;
+QRCoder.dll&#xD;
+UblSharp.dll&#xD;
+UblSharp.XmlSerializers.dll&#xD;
+Zatca.EInvoice.SDK.Contracts.dll&#xD;
+Zatca.EInvoice.SDK.dll&#xD;
+FiscalInvoiceSample.xml&#xD;
+FiscalCreditNoteSample.xml&#xD;
+FiscalDebitNoteSample.xml&#xD;
+FiscalSimplifiedCreditNoteSample.xml&#xD;
+FiscalSimplifiedDebitNoteSample.xml&#xD;
+FiscalsimplifiedInvoiceSample.xml&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType>Fiscal</BridgeImplementationType>
+    <BridgeImplementationValue>Zatca</BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>Zimra</Name>
+    <Description>Zimra</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_Zimra.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType>Fiscal</BridgeImplementationType>
+    <BridgeImplementationValue>Zimra</BridgeImplementationValue>
+  </Implementation>
+  <Implementation>
+    <Name>ZRA</Name>
+    <Description>ZRA</Description>
+    <SourceFolder>{bridgefiles}</SourceFolder>
+    <Files>TransactionBridge_ZRA.dll&#xD;
+TransactionBridge_Common.dll&#xD;
+zxing.dll&#xD;
+Newtonsoft.Json.dll&#xD;
+AMHClientDNF.dll&#xD;
+BouncyCastle.Crypto.dll</Files>
+    <CopyToArch>true</CopyToArch>
+    <CopyToServiceController>true</CopyToServiceController>
+    <BridgeImplementationType>Fiscal</BridgeImplementationType>
+    <BridgeImplementationValue>ZRA</BridgeImplementationValue>
+  </Implementation>
+</Implementations>

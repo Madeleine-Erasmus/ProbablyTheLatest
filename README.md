@@ -24,25 +24,36 @@ Build: open `ProbablyTheLatest.csproj` in Visual Studio (or run `dotnet build`).
 | --- | --- |
 | Switch environment | Shows what's installed and running on this PC, and whether a newer build is out. Start the service controller as a console or a service, or stop it. Pick an environment and its database (remembered per environment), then Switch or Preview. |
 | Builds | Every build found on the share, newest first. Double-click one to pin the current environment to it. "Show installed" lists what Windows has installed. |
-| Implementations | Per implementation: the source folder and which files go to Arch and which go to the service controller, one pattern per line. Export and Import share the list with the team. |
+| Implementations | Every Bridge implementation and its files. **Check files** shows which are found for the current environment's version. |
 | Databases | Server, database, login, branch and workstation. Use "Test connection" to check one. |
 | Options | Install folders, config folders, process and service names, and the build share and MSI pattern per product. |
 
-## Implementation library
+## Implementations
 
-An implementation's source folder can use `{library}`, `{version}` and `{build}`. The default is
-`{library}\{version}\<name>`, so one implementation definition covers every Arch version, and
-27.20 DLLs are never copied onto a 27.10 install.
+`Implementations.xml` in this repo lists every implementation the Bridge installer offers (59 of them) and the files
+each one installs. It was generated from the TransactionBridge setup project,
+`Trunk.DNF\Setup\WIX Setup Package\Product.wxs`: each `<Feature>` there is a tick box in the Bridge installer, and its
+components are the files it installs. For example, Zimra installs `TransactionBridge_Zimra.dll`, `TransactionBridge_Common.dll`,
+`zxing.dll`, `Newtonsoft.Json.dll`, `AMHClientDNF.dll` and `BouncyCastle.Crypto.dll`.
 
-To fill the library without the Bridge installer's device screens, use **Extract Bridge installer...**.
-It runs an administrative install (`msiexec /a`), which unpacks every file into
-`<library>\<version>\_Bridge` and installs nothing. Then point each implementation at the files it needs.
+- The app copies that file to `%LOCALAPPDATA%\ProbablyTheLatest\Implementations.xml` on first run. Edit it on the
+  Implementations tab or in Notepad (**Open file**). When a DLL is missing, add a line to Files.
+- To make an edit the default for everyone, copy it into this repo's `Implementations.xml` and commit. New implementations
+  in the repo file are added to each user's file the next time the app starts. Their own edits are kept.
+- **Update from Bridge setup...** reads `Product.wxs` again and adds new implementations and files without removing hand-added lines.
+- Options > Implementations file can point at a shared file so the whole QA team uses one list.
+- `TransactionBridge_*` files are always copied. Other DLLs (Newtonsoft.Json and so on) are only copied when the folder
+  doesn't have them yet, so Arch keeps its own version. Options > "Replace DLLs that are already there" changes that.
+
+The files come from `{bridgefiles}`: the version's `_TransactionBridge` folder on the share. If that folder holds the installer
+rather than the DLLs, it is unpacked once with an administrative install (`msiexec /a`), which shows no device screens and installs
+nothing, into `%LOCALAPPDATA%\ProbablyTheLatest\BridgeFiles`.
 
 ## TransactionBridge folder
 
 Each version folder on the share has a `_TransactionBridge` folder (`ArchV.27.19\_TransactionBridge`). A version that doesn't
-have one yet can borrow another's: Options > Products > "TransactionBridge folder overrides" holds lines like `27.20=27.19`,
-or `27.20=\\server\some\folder`. Implementations can use it as `{bridge}` in their source folder.
+have one yet can borrow another's: Options > Products > "TransactionBridge folder overrides" holds lines like `27.20=27.19`
+(the default), or `27.20=\\server\some\folder`.
 
 ## Where things are saved
 
@@ -51,7 +62,8 @@ Everything personal lives in `%LOCALAPPDATA%\ProbablyTheLatest`, never in the re
 | Path | What |
 | --- | --- |
 | `settings.xml` | Products, implementations, databases, environments and what was last installed. DB passwords are DPAPI encrypted for your Windows login. |
-| `Implementations\` | Default implementation library (you can change it on Options). |
+| `Implementations.xml` | Your editable implementations list. |
+| `BridgeFiles\` | Unpacked TransactionBridge installers, per version. |
 | `MsiCache\` | Local copies of the last few builds' MSIs. |
 | `Logs\` | msiexec logs, one per install, uninstall or extract. |
 | `Backups\` | Arch.ini, bridge configs and DLLs as they were before the tool replaced them. |

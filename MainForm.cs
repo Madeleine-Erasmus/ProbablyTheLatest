@@ -69,6 +69,8 @@ namespace ProbablyTheLatest
             Shown += async (s, e) =>
             {
                 split.SplitterDistance = Math.Max(300, ClientSize.Height - 230);
+                if (ImplementationStore.BrokenFile != null)
+                    Write(ImplementationStore.BrokenFile + " couldn't be read (a copy was kept as .broken). Started from the default implementations.", LogKind.Warning);
                 Write("Settings: " + SettingsStore.SettingsPath + (File.Exists(SettingsStore.SettingsPath) ? "" : " (new, saved on first change)"), LogKind.Info);
                 await ScanBuilds(quiet: true);
                 await RefreshStatus();
@@ -586,15 +588,18 @@ namespace ProbablyTheLatest
             var help = new Label
             {
                 Dock = DockStyle.Top, AutoSize = false, Height = 48, ForeColor = Color.DimGray,
-                Text = "Each implementation lists the DLLs to copy into the Arch and service controller folders, so QA doesn't run the Bridge installer. " +
-                       "Fill the library once per version with 'Extract Bridge installer', then list the files each implementation needs.",
+                Text = "Each implementation lists the files the Bridge installer would install for it (taken from the TransactionBridge setup project). " +
+                       "They are copied into the Arch and service controller folders instead of running the installer. Add a line when a file is missing. " +
+                       "Saved in " + ImplementationStore.PathFor(_settings.General) + ".",
             };
 
             _implList = MakeListEditor(page, _settings.Implementations,
-                                       () => new Implementation(), i => i.Name, (i, n) => { i.Name = n; i.SourceFolder = @"{library}\{version}\" + n; },
+                                       () => new Implementation(), i => i.Name, (i, n) => i.Name = n,
                                        null,
                                        MakeButton("Check files", async (s, e) => await CheckImplementationFiles()),
                                        MakeButton("Open source folder", (s, e) => OpenImplementationFolder()),
+                                       MakeButton("Update from Bridge setup...", (s, e) => ImportFromWix()),
+                                       MakeButton("Open file", (s, e) => OpenImplementationsFile()),
                                        MakeButton("Extract Bridge installer...", async (s, e) => await ExtractBridge()),
                                        MakeButton("Export...", (s, e) => ExportImplementations()),
                                        MakeButton("Import...", (s, e) => ImportImplementations()));
@@ -605,13 +610,20 @@ namespace ProbablyTheLatest
         /// <summary>The version used to fill {version}: the current environment's.</summary>
         private string CurrentVersion() => CurrentEnvironment?.Version?.Trim() ?? "";
 
-        /// <summary>The implementation's source folder for the current environment's version and build.</summary>
-        private string SourceFolderFor(Implementation impl)
+        /// <summary>
+        /// The implementation's source folder for the current environment's version and build. With
+        /// unpack, a TransactionBridge installer is unpacked when {bridgefiles} needs it.
+        /// </summary>
+        private string SourceFolderFor(Implementation impl, Log log, bool unpack)
         {
             var env = CurrentEnvironment;
             var product = env == null ? _settings.Products.FirstOrDefault() : _settings.FindProduct(env.Product);
-            var bridge = product == null ? "" : BuildCatalog.BridgeFolder(product, CurrentVersion());
-            return impl.ExpandSourceFolder(_settings.General.ImplementationLibraryFolder, CurrentVersion(), env?.Build ?? "", bridge);
+            var version = CurrentVersion();
+            var bridge = product == null ? "" : BuildCatalog.BridgeFolder(product, version);
+            var bridgeFiles = product != null && impl.UsesBridgeFiles
+                ? BridgeFiles.Resolve(product, version, _settings.General, log ?? new Log((t, k) => { }), dryRun: !unpack)
+                : "";
+            return impl.ExpandSourceFolder(_settings.General.ImplementationLibraryFolder, version, env?.Build ?? "", bridge, bridgeFiles);
         }
 
         private async Task CheckImplementationFiles()
@@ -621,21 +633,20 @@ namespace ProbablyTheLatest
             var version = CurrentVersion();
             await RunBusy("Check files", log =>
             {
-                var source = SourceFolderFor(impl);
+                var source = SourceFolderFor(impl, log, unpack: true);
                 log.Step(impl.Name + " for " + (version.Length > 0 ? version : "(no version)") + ": " + source);
                 if (!Directory.Exists(source))
                 {
                     log.Warn("Folder doesn't exist.");
                     return;
                 }
-                foreach (var target in new[] { ("Arch", impl.ArchFiles), ("Service controller", impl.ServiceControllerFiles) })
-                    foreach (var match in ImplementationService.Resolve(source, target.Item2))
-                    {
-                        if (match.Value.Length == 0)
-                            log.Warn(target.Item1 + ": nothing matches " + match.Key);
-                        foreach (var file in match.Value)
-                            log.Info(target.Item1 + ": " + file.Substring(source.Length).TrimStart('\\'));
-                    }
+                foreach (var match in ImplementationService.Resolve(source, impl.Files))
+                {
+                    if (match.Value.Length == 0)
+                        log.Warn("Missing: " + match.Key);
+                    foreach (var file in match.Value)
+                        log.Info("Found: " + file.Substring(source.Length).TrimStart('\\'));
+                }
             });
         }
 
@@ -643,7 +654,14 @@ namespace ProbablyTheLatest
         {
             if (!(_implList.SelectedItem is Implementation impl))
                 return;
-            OpenFolder(SourceFolderFor(impl));
+            try
+            {
+                OpenFolder(SourceFolderFor(impl, null, unpack: false));
+            }
+            catch (Exception ex)
+            {
+                Write(ex.Message, LogKind.Warning);
+            }
         }
 
         private async Task ExtractBridge()
@@ -684,14 +702,76 @@ namespace ProbablyTheLatest
             });
         }
 
-        private void ExportImplementations()
+        /// <summary>
+        /// Reads Setup\WIX Setup Package\Product.wxs from the TransactionBridge source. New implementations
+        /// are added; for existing ones, files the installer has and the list doesn't are added, and
+        /// lines added by hand are kept.
+        /// </summary>
+        private void ImportFromWix()
         {
-            using (var dialog = new SaveFileDialog { Title = "Export implementations", Filter = "XML (*.xml)|*.xml", FileName = "implementations.xml" })
+            string path;
+            using (var dialog = new OpenFileDialog
+            {
+                Title = "TransactionBridge setup: Setup\\WIX Setup Package\\Product.wxs",
+                Filter = "WiX source (Product.wxs)|*.wxs",
+                FileName = "Product.wxs",
+            })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                     return;
-                using (var stream = File.Create(dialog.FileName))
-                    new XmlSerializer(typeof(List<Implementation>)).Serialize(stream, _settings.Implementations);
+                path = dialog.FileName;
+            }
+
+            List<Implementation> imported;
+            try
+            {
+                imported = WixImport.FromProductWxs(path);
+            }
+            catch (Exception ex)
+            {
+                Write("Couldn't read " + path + ": " + ex.Message, LogKind.Error);
+                return;
+            }
+
+            int added = 0, updated = 0;
+            foreach (var impl in imported)
+            {
+                var existing = _settings.FindImplementation(impl.Name);
+                if (existing == null)
+                {
+                    _settings.Implementations.Add(impl);
+                    added++;
+                    continue;
+                }
+                var lines = Implementation.Patterns(existing.Files).ToList();
+                var missing = Implementation.Patterns(impl.Files).Where(f => !lines.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
+                if (missing.Count == 0)
+                    continue;
+                existing.Files = (existing.Files ?? "").TrimEnd() + Environment.NewLine + string.Join(Environment.NewLine, missing);
+                updated++;
+                Write(impl.Name + ": added " + string.Join(", ", missing), LogKind.Info);
+            }
+            _settings.Implementations.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            ((Action<Implementation>)_implList.Tag)(null);
+            SaveSettings();
+            Write("From " + path + ": " + imported.Count + " implementations, " + added + " new, " + updated + " with extra files.", LogKind.Success);
+        }
+
+        private void OpenImplementationsFile()
+        {
+            var path = ImplementationStore.PathFor(_settings.General);
+            SaveSettings();
+            Process.Start("notepad.exe", "\"" + path + "\"");
+            Write("Opened " + path + " in Notepad. Restart the app after saving changes there.", LogKind.Info);
+        }
+
+        private void ExportImplementations()
+        {
+            using (var dialog = new SaveFileDialog { Title = "Export implementations", Filter = "XML (*.xml)|*.xml", FileName = ImplementationStore.FileName })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+                ImplementationStore.Write(dialog.FileName, _settings.Implementations);
                 Write("Exported " + _settings.Implementations.Count + " implementations to " + dialog.FileName, LogKind.Info);
             }
         }
@@ -705,8 +785,7 @@ namespace ProbablyTheLatest
                 List<Implementation> imported;
                 try
                 {
-                    using (var stream = File.OpenRead(dialog.FileName))
-                        imported = (List<Implementation>)new XmlSerializer(typeof(List<Implementation>)).Deserialize(stream);
+                    imported = ImplementationStore.Read(dialog.FileName);
                 }
                 catch (Exception ex)
                 {
