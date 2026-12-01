@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using System.ServiceProcess;
@@ -45,7 +46,9 @@ namespace ProbablyTheLatest.Services
 
             var scInstalled = MsiService.FindInstalled(general.ServiceControllerProductName);
             var sc = ProcessControl.FindServiceController(general);
-            var consoleRunning = sc.ProcessName.Length > 0 && sc.Status != ServiceControllerStatus.Running && ProcessControl.IsRunning(sc.ProcessName);
+            var consoleRunning = sc.Status != ServiceControllerStatus.Running &&
+                                 general.ServiceControllerProcesses().Concat(new[] { Path.GetFileNameWithoutExtension(sc.ConsoleExePath ?? "") })
+                                        .Where(n => n.Length > 0).Any(ProcessControl.IsRunning);
             var scState = sc.Status == ServiceControllerStatus.Running ? "running as a service"
                 : consoleRunning ? "running as a console"
                 : sc.ServiceName.Length == 0 ? "no Windows service found"

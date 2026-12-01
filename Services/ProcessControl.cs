@@ -20,6 +20,12 @@ namespace ProbablyTheLatest.Services
         public string Folder { get; set; } = "";
 
         public string ProcessName => string.IsNullOrEmpty(ExePath) ? "" : Path.GetFileNameWithoutExtension(ExePath);
+
+        /// <summary>
+        /// The program started in console mode: ArchG1UIServiceController.exe. Not the Windows service's own program,
+        /// which refuses to run outside the service manager.
+        /// </summary>
+        public string ConsoleExePath { get; set; } = "";
     }
 
     /// <summary>
@@ -73,8 +79,6 @@ namespace ProbablyTheLatest.Services
                     service.Dispose();
             }
 
-            if (!string.IsNullOrWhiteSpace(general.ServiceControllerExe))
-                info.ExePath = general.ServiceControllerExe.Trim().Trim('"');
             if (info.Folder.Length == 0 && info.ExePath.Length > 0)
                 info.Folder = Path.GetDirectoryName(info.ExePath);
 
@@ -95,16 +99,33 @@ namespace ProbablyTheLatest.Services
                 general.KnownServiceControllerFolder = info.Folder;
             else if (!string.IsNullOrWhiteSpace(general.KnownServiceControllerFolder) && Directory.Exists(general.KnownServiceControllerFolder))
                 info.Folder = general.KnownServiceControllerFolder;
-            // No service program known: the service controller exe in its folder (ArchG1UIServiceController.exe).
-            if (info.ExePath.Length == 0 && info.Folder.Length > 0 && Directory.Exists(info.Folder))
-            {
-                info.ExePath = general.ServiceControllerProcesses().Select(n => Path.Combine(info.Folder, Path.GetFileNameWithoutExtension(n) + ".exe"))
-                                   .FirstOrDefault(File.Exists)
-                               ?? Directory.GetFiles(info.Folder, "*Service*Controller*.exe").OrderBy(f => f.Length).FirstOrDefault()
-                               ?? "";
-            }
-
+            info.ConsoleExePath = ConsoleExe(general, info.Folder);
             return info;
+        }
+
+        /// <summary>
+        /// The console program: 'Service controller exe' from Options, else the service controller process name
+        /// (ArchG1UIServiceController.exe) in the install folder or its sub folders, else the running one.
+        /// </summary>
+        private static string ConsoleExe(GeneralSettings general, string folder)
+        {
+            if (!string.IsNullOrWhiteSpace(general.ServiceControllerExe))
+                return general.ServiceControllerExe.Trim().Trim('"');
+
+            var names = general.ServiceControllerProcesses().Select(n => Path.GetFileNameWithoutExtension(n) + ".exe").ToList();
+            if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
+            {
+                foreach (var name in names)
+                {
+                    var found = Directory.GetFiles(folder, name, SearchOption.AllDirectories).FirstOrDefault();
+                    if (found != null)
+                        return found;
+                }
+                var ui = Directory.GetFiles(folder, "*UI*Service*Controller*.exe", SearchOption.AllDirectories).FirstOrDefault();
+                if (ui != null)
+                    return ui;
+            }
+            return RunningExe(general.ServiceControllerProcesses()) ?? "";
         }
 
         /// <summary>The exe path of the first running process with one of these names, or null.</summary>
@@ -179,21 +200,23 @@ namespace ProbablyTheLatest.Services
         /// <summary>Stops the Windows service and starts the same program in its own console window.</summary>
         public static void StartConsole(ServiceControllerInfo sc, GeneralSettings general, Log log, bool dryRun)
         {
-            if (string.IsNullOrEmpty(sc.ExePath) || (!dryRun && !File.Exists(sc.ExePath)))
+            var exe = sc.ConsoleExePath;
+            if (string.IsNullOrEmpty(exe) || (!dryRun && !File.Exists(exe)))
             {
-                log.Warn("Service controller program not found" + (sc.ExePath.Length > 0 ? " at " + sc.ExePath : "") +
+                log.Warn("Service controller console program (" + general.ServiceControllerProcessNames + ".exe) not found" +
+                         (exe.Length > 0 ? " at " + exe : " in " + (sc.Folder.Length > 0 ? sc.Folder : "the install folder")) +
                          ". Set 'Service controller exe' on the Options tab.");
                 return;
             }
 
             StopService(sc, log, dryRun);
-            CloseProcesses(sc.ProcessName, log, dryRun);
-            log.Info((dryRun ? "Would start " : "Starting ") + sc.ExePath + " as a console");
+            CloseProcesses(Path.GetFileNameWithoutExtension(exe), log, dryRun);
+            log.Info((dryRun ? "Would start " : "Starting ") + exe + " as a console");
             if (dryRun)
                 return;
-            Process.Start(new ProcessStartInfo(sc.ExePath, general.ConsoleArguments ?? "")
+            Process.Start(new ProcessStartInfo(exe, general.ConsoleArguments ?? "")
             {
-                WorkingDirectory = Path.GetDirectoryName(sc.ExePath),
+                WorkingDirectory = Path.GetDirectoryName(exe),
                 UseShellExecute = true,
             });
         }
