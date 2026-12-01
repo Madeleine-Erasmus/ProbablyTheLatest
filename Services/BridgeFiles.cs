@@ -120,6 +120,42 @@ namespace ProbablyTheLatest.Services
             return builds.Count > 0 ? builds : new List<BuildInfo> { FlatBuild(product, folder) };
         }
 
+        /// <summary>
+        /// The testing branches to offer: the ones in the testing folder, plus ones already copied to this PC (so they
+        /// can still be used when the folder can't be reached). Problem says why the folder couldn't be read, or is empty.
+        /// Reads the network: call it off the UI thread.
+        /// </summary>
+        public static (List<string> Branches, string Problem) FindTestingBranches(GeneralSettings general)
+        {
+            var root = (general.BridgeTestingFolder ?? "").Trim();
+            var branches = new List<string>();
+            var problem = "";
+            try
+            {
+                if (root.Length == 0)
+                    problem = "No TransactionBridge testing folder is set on Options > Paths.";
+                else if (!Directory.Exists(root))
+                    problem = "Can't reach " + root + " from this PC.";
+                else
+                    branches.AddRange(BuildCatalog.TestingBranches(general));
+            }
+            catch (Exception ex)
+            {
+                problem = "Can't read " + root + ": " + ex.Message;
+            }
+            try
+            {
+                foreach (var local in LocalTestingBuilds().Select(b => b.Branch).Distinct(StringComparer.OrdinalIgnoreCase))
+                    if (!branches.Contains(local, StringComparer.OrdinalIgnoreCase))
+                        branches.Add(local);
+            }
+            catch (IOException)
+            {
+                // Only an extra.
+            }
+            return (branches, problem);
+        }
+
         public static string TestingRoot(string branch) => Path.Combine(ExtractRoot, "Testing", branch.Trim());
 
         /// <summary>A branch folder without build folders, as one build named by its newest DLL or installer.</summary>

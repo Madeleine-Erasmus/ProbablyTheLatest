@@ -622,6 +622,7 @@ namespace ProbablyTheLatest
         private const string UpSameAsInstalled = "Same as installed Arch";
 
         private ComboBox _upEnv, _upVersion, _upBuild, _upSource, _upBridgeVersion, _upBridgeBuild;
+        private Label _upSourceHint;
         private Label _upArchNow, _upArchLatest, _upBridgeNow, _upBridgeHint, _upArchHint, _upBridgeWhat;
         private CheckBox _upSave;
         private bool _upLoading;
@@ -657,7 +658,8 @@ namespace ProbablyTheLatest
             // TransactionBridge
             _upBridgeNow = MakeLabel("");
             _upSource = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280 };
-            _upSource.DropDown += (s, e) => FillUpgradeSources();
+            _upSourceHint = MakeLabel("");
+            _upSourceHint.ForeColor = Color.DimGray;
             _upSource.SelectedIndexChanged += (s, e) => { if (!_upLoading) { _upBridgeBuild.Items.Clear(); _upBridgeBuild.Items.Add(UpLatest); _upBridgeBuild.SelectedIndex = 0; } ShowBridgeSourceHint(); };
             _upBridgeVersion = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170 };
             _upBridgeVersion.SelectedIndexChanged += (s, e) => ShowBridgeSourceHint();
@@ -668,7 +670,7 @@ namespace ProbablyTheLatest
             _upBridgeWhat = Hint("");
             var bridgeBox = UpgradeBox("Upgrade TransactionBridge",
                 MakeRow(MakeLabel("Now:"), _upBridgeNow),
-                MakeRow(MakeLabel("From"), _upSource),
+                MakeRow(MakeLabel("From"), _upSource, _upSourceHint),
                 MakeRow(MakeLabel("Arch version"), _upBridgeVersion, _upBridgeHint),
                 MakeRow(MakeLabel("TransactionBridge build"), _upBridgeBuild),
                 _upBridgeWhat,
@@ -681,7 +683,11 @@ namespace ProbablyTheLatest
             scroll.Controls.Add(envHint);
             scroll.Controls.Add(envRow);
             page.Controls.Add(scroll);
-            page.Enter += (s, e) => FillUpgradeEnvironments();
+            page.Enter += async (s, e) =>
+            {
+                FillUpgradeEnvironments();
+                await LoadUpgradeSources();
+            };
             _tabs.TabPages.Add(page);
         }
 
@@ -839,14 +845,15 @@ namespace ProbablyTheLatest
             return BuildCatalog.Cached(product).LastOrDefault(b => b.Version == version)?.Build ?? "";
         }
 
-        /// <summary>The testing branches are read from the share only when the list is opened.</summary>
-        private void FillUpgradeSources()
+        /// <summary>Reads the testing branches in the background, then offers them under "From".</summary>
+        private async Task LoadUpgradeSources()
         {
+            _upSourceHint.Text = "looking in " + _settings.General.BridgeTestingFolder + "...";
+            var (branches, problem) = await Task.Run(() => BridgeFiles.FindTestingBranches(_settings.General));
             var selected = _upSource.SelectedItem as string;
+            _upLoading = true;
             try
             {
-                var branches = BuildCatalog.TestingBranches(_settings.General);
-                _upLoading = true;
                 _upSource.Items.Clear();
                 _upSource.Items.Add(UpReleased);
                 foreach (var branch in branches)
@@ -855,14 +862,17 @@ namespace ProbablyTheLatest
                     _upSource.Items.Add(selected);
                 _upSource.SelectedItem = selected ?? UpReleased;
             }
-            catch (Exception ex)
-            {
-                Write("Couldn't read " + _settings.General.BridgeTestingFolder + ": " + ex.Message, LogKind.Warning);
-            }
             finally
             {
                 _upLoading = false;
             }
+            _upSourceHint.Text = problem.Length > 0
+                ? problem + (branches.Count > 0 ? " Showing the branches already on this PC." : "")
+                : branches.Count + " testing branches in " + _settings.General.BridgeTestingFolder;
+            _upSourceHint.ForeColor = problem.Length > 0 ? Color.DarkOrange : Color.DimGray;
+            if (problem.Length > 0)
+                Write("TransactionBridge testing builds: " + problem, LogKind.Warning);
+            ShowBridgeSourceHint();
         }
 
         private string UpgradeBranch() =>

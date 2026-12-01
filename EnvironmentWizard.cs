@@ -37,6 +37,7 @@ namespace ProbablyTheLatest
         private const string ReleasedText = "Released builds";
         private const string TestingPrefix = "Testing: ";
         private readonly ComboBox _bridgeSource = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+        private readonly Label _bridgeSourceHint = new Label { AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(6, 7, 3, 3) };
         private readonly ComboBox _bridgeVersion = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 200 };
         private readonly Label _bridgeVersionHint = new Label { AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(6, 7, 3, 3) };
         private readonly ComboBox _bridgeBuild = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 200 };
@@ -109,6 +110,7 @@ namespace ProbablyTheLatest
 
             LoadFrom(existing ?? new QaEnvironment { Product = settings.Products.FirstOrDefault()?.Name ?? "" });
             Open(_editing ? _steps.Count - 1 : 0);
+            Shown += async (s, e) => await LoadBridgeSources();
         }
 
         // ---------------------------------------------------------------- layout
@@ -194,11 +196,13 @@ namespace ProbablyTheLatest
             var versionRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
             versionRow.Controls.Add(_bridgeVersion);
             versionRow.Controls.Add(_bridgeVersionHint);
-            AddField(bridgeRow, "TransactionBridge from", _bridgeSource, "released builds, or a branch in " + _settings.General.BridgeTestingFolder);
+            var sourceRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+            sourceRow.Controls.Add(_bridgeSource);
+            sourceRow.Controls.Add(_bridgeSourceHint);
+            AddField(bridgeRow, "TransactionBridge from", sourceRow);
             AddField(bridgeRow, "Arch version", versionRow);
             _bridgeSource.Items.Add(ReleasedText);
             _bridgeSource.SelectedIndex = 0;
-            _bridgeSource.DropDown += (s, e) => FillBridgeSources();
             _bridgeSource.SelectedIndexChanged += (s, e) => ShowBridgeVersionHint();
             AddField(bridgeRow, "TransactionBridge build", _bridgeBuild, "the newest TransactionBridge_Imp build each time, or pin one");
             _bridgeVersion.DropDown += (s, e) => FillBridgeVersions();
@@ -414,25 +418,25 @@ namespace ProbablyTheLatest
             _bridgeVersion.Text = string.IsNullOrWhiteSpace(text) ? SameAsArchText : text;
         }
 
-        /// <summary>The testing branches are read from the share only when the list is opened.</summary>
-        private void FillBridgeSources()
+        /// <summary>Reads the testing branches in the background when the window opens, then offers them.</summary>
+        private async Task LoadBridgeSources()
         {
+            _bridgeSourceHint.Text = "looking for testing builds...";
+            var (branches, problem) = await Task.Run(() => BridgeFiles.FindTestingBranches(_settings.General));
+            if (IsDisposed)
+                return;
             var selected = _bridgeSource.SelectedItem as string ?? ReleasedText;
-            try
-            {
-                var branches = BuildCatalog.TestingBranches(_settings.General);
-                _bridgeSource.Items.Clear();
-                _bridgeSource.Items.Add(ReleasedText);
-                foreach (var branch in branches)
-                    _bridgeSource.Items.Add(TestingPrefix + branch);
-                if (!_bridgeSource.Items.Contains(selected))
-                    _bridgeSource.Items.Add(selected);
-                _bridgeSource.SelectedItem = selected;
-            }
-            catch (Exception)
-            {
-                // Testing folder not reachable: keep what is there.
-            }
+            _bridgeSource.Items.Clear();
+            _bridgeSource.Items.Add(ReleasedText);
+            foreach (var branch in branches)
+                _bridgeSource.Items.Add(TestingPrefix + branch);
+            if (!_bridgeSource.Items.Contains(selected))
+                _bridgeSource.Items.Add(selected);
+            _bridgeSource.SelectedItem = selected;
+            _bridgeSourceHint.Text = problem.Length > 0
+                ? problem + (branches.Count > 0 ? " Showing the ones on this PC." : "")
+                : "or one of " + branches.Count + " testing branches";
+            _bridgeSourceHint.ForeColor = problem.Length > 0 ? Color.DarkOrange : Color.DimGray;
         }
 
         /// <summary>The testing branch picked, or empty for released builds.</summary>
