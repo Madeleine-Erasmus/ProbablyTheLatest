@@ -32,7 +32,7 @@
       <Component Id="StartMenuShortcut">
         <Shortcut Id="AppShortcut" Name="ProbablyTheLatest" Description="Switch Arch QA environments"
                   Target="[INSTALLFOLDER]ProbablyTheLatest.exe" WorkingDirectory="INSTALLFOLDER" />
-        <RegistryValue Root="HKLM" Key="Software\ProbablyTheLatest" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\ProbablyTheLatest" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
   </Package>
