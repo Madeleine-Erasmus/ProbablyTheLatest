@@ -1,8 +1,8 @@
 using System;
 using System.IO;
-using QaEnvSwitcher.Settings;
+using ProbablyTheLatest.Settings;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     /// <summary>
     /// TransactionBridgeConfig.xml. Arch and the service controller start the bridge in PerDevice

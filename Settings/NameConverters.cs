@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
-using QaEnvSwitcher.Services;
+using ProbablyTheLatest.Services;
 
-namespace QaEnvSwitcher.Settings
+namespace ProbablyTheLatest.Settings
 {
     /// <summary>Base for property grid drop-downs that list names from the current settings.</summary>
     public abstract class NameListConverter : StringConverter

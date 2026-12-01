@@ -1,6 +1,6 @@
 using System;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     /// <summary>Progress lines shown in the window. Steps throw on failure; Warn is for things worth a look.</summary>
     public sealed class Log

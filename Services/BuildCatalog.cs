@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using QaEnvSwitcher.Settings;
+using ProbablyTheLatest.Settings;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     public sealed class BuildInfo
     {

@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     internal static class XmlFiles
     {

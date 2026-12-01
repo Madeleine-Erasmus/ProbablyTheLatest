@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Forms;
 
-namespace QaEnvSwitcher
+namespace ProbablyTheLatest
 {
     internal static class Program
     {

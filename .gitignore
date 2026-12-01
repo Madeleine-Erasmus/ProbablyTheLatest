@@ -2,6 +2,6 @@ bin/
 obj/
 .vs/
 *.user
-# Personal settings live in %LOCALAPPDATA%\QaEnvSwitcher, never in this folder.
+# Personal settings live in %LOCALAPPDATA%\ProbablyTheLatest, never in this folder.
 settings.xml
 *.local.xml

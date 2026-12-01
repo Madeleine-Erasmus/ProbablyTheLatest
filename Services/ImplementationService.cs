@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using QaEnvSwitcher.Settings;
+using ProbablyTheLatest.Settings;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     /// <summary>A folder that gets implementation DLLs: Arch or the service controller.</summary>
     public sealed class CopyTarget

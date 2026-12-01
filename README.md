@@ -1,4 +1,4 @@
-# QA Environment Switcher
+# ProbablyTheLatest
 
 Switches a QA PC between Arch environments, for example Zimra 27.20 and AGT 27.20, without the
 interactive Bridge install:
@@ -15,7 +15,7 @@ interactive Bridge install:
 
 **Preview** runs the same steps and only logs what would happen.
 
-Build: open `QaEnvSwitcher.csproj` in Visual Studio (or run `dotnet build`). It targets .NET Framework 4.8 and runs as administrator, which MSI installs need.
+Build: open `ProbablyTheLatest.csproj` in Visual Studio (or run `dotnet build`). It targets .NET Framework 4.8 and runs as administrator, which MSI installs need.
 
 ## Tabs
 
@@ -39,7 +39,7 @@ It runs an administrative install (`msiexec /a`), which unpacks every file into
 
 ## Where things are saved
 
-Everything personal lives in `%LOCALAPPDATA%\QaEnvSwitcher`, never in the repo:
+Everything personal lives in `%LOCALAPPDATA%\ProbablyTheLatest`, never in the repo:
 
 | Path | What |
 | --- | --- |

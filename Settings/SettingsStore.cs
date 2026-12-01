@@ -4,13 +4,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Serialization;
 
-namespace QaEnvSwitcher.Settings
+namespace ProbablyTheLatest.Settings
 {
-    /// <summary>Loads and saves the per-user settings file in %LOCALAPPDATA%\QaEnvSwitcher.</summary>
+    /// <summary>Loads and saves the per-user settings file in %LOCALAPPDATA%\ProbablyTheLatest.</summary>
     public static class SettingsStore
     {
         public static string DataFolder { get; } =
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QaEnvSwitcher");
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProbablyTheLatest");
 
         public static string SettingsPath => Path.Combine(DataFolder, "settings.xml");
 
@@ -55,7 +55,7 @@ namespace QaEnvSwitcher.Settings
     /// <summary>Windows DPAPI, tied to the current Windows user on this PC.</summary>
     public static class Secret
     {
-        private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("QaEnvSwitcher.DbPassword");
+        private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("ProbablyTheLatest.DbPassword");
 
         public static string Protect(string plain)
         {

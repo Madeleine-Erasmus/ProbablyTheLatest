@@ -3,9 +3,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.ServiceProcess;
-using QaEnvSwitcher.Settings;
+using ProbablyTheLatest.Settings;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     /// <summary>Stops Arch and the service controller before a switch and starts the service controller after.</summary>
     public static class ProcessControl

@@ -7,14 +7,14 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Serialization;
-using QaEnvSwitcher.Services;
-using QaEnvSwitcher.Settings;
+using ProbablyTheLatest.Services;
+using ProbablyTheLatest.Settings;
 
-namespace QaEnvSwitcher
+namespace ProbablyTheLatest
 {
     public sealed class MainForm : Form
     {
-        private const string AppName = "QA Environment Switcher";
+        private const string AppName = "ProbablyTheLatest";
 
         private AppSettings _settings;
         private readonly List<Control> _busyControls = new List<Control>();

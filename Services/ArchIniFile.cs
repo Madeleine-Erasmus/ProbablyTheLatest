@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.VisualBasic;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     /// <summary>
     /// Reads and edits Arch.ini the way Arch itself writes it (Main.WriteIni): UTF-16 with a BOM,

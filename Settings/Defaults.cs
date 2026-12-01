@@ -1,4 +1,4 @@
-namespace QaEnvSwitcher.Settings
+namespace ProbablyTheLatest.Settings
 {
     /// <summary>First-run settings: the Arch build share and a sample AGT and Zimra set-up for 27.20.</summary>
     internal static class Defaults

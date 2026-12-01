@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
-using QaEnvSwitcher.Settings;
+using ProbablyTheLatest.Settings;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     /// <summary>
     /// Runs a switch in order and stops at the first failure. With dryRun it only logs what it would do.

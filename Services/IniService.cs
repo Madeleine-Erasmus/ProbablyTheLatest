@@ -1,8 +1,8 @@
 using System;
 using System.IO;
-using QaEnvSwitcher.Settings;
+using ProbablyTheLatest.Settings;
 
-namespace QaEnvSwitcher.Services
+namespace ProbablyTheLatest.Services
 {
     /// <summary>Points Arch.ini at a database. Only the database settings change; nothing is restored.</summary>
     public static class IniService

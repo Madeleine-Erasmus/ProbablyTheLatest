@@ -8,10 +8,10 @@ using System.Linq;
 using System.Windows.Forms.Design;
 using System.Xml.Serialization;
 
-namespace QaEnvSwitcher.Settings
+namespace ProbablyTheLatest.Settings
 {
     /// <summary>
-    /// Everything the tool remembers. Saved per Windows user under %LOCALAPPDATA%\QaEnvSwitcher,
+    /// Everything the tool remembers. Saved per Windows user under %LOCALAPPDATA%\ProbablyTheLatest,
     /// so it is never part of the source folder.
     /// </summary>
     public class AppSettings

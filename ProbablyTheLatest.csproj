@@ -4,8 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <RootNamespace>QaEnvSwitcher</RootNamespace>
-    <AssemblyName>QaEnvSwitcher</AssemblyName>
+    <RootNamespace>ProbablyTheLatest</RootNamespace>
+    <AssemblyName>ProbablyTheLatest</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
