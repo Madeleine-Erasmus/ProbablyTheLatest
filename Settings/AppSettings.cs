@@ -56,7 +56,7 @@ namespace ProbablyTheLatest.Settings
 
         [Category("1. Arch"), DisplayName("Arch installed name"),
          Description("Arch's name in Apps and features. Used to find its version and install folder.")]
-        public string ArchProductName { get; set; } = "Arch";
+        public string ArchProductName { get; set; } = "ArchG1";
 
         [Category("1. Arch"), DisplayName("Arch install folder"),
          Description("Implementation DLLs for Arch are copied here. When this folder doesn't exist, the folder the installer " +
@@ -73,7 +73,7 @@ namespace ProbablyTheLatest.Settings
 
         [Category("1. Arch"), DisplayName("Arch process names"),
          Description("Closed before a switch, comma separated.")]
-        public string ArchProcessNames { get; set; } = "Arch";
+        public string ArchProcessNames { get; set; } = "Arch, ArchG1";
 
         [Category("2. Service controller"), DisplayName("Service controller installed name"),
          Description("The service controller's name in Apps and features (* wildcards allowed).")]
@@ -200,7 +200,7 @@ namespace ProbablyTheLatest.Settings
 
         [Category("Install"), DisplayName("Installed product names"),
          Description("Names as they appear in Apps and features (comma separated, * wildcards allowed). Every installed product that matches is uninstalled first.")]
-        public string InstalledProductNames { get; set; } = "Arch, ArchG1 Service*Controller*";
+        public string InstalledProductNames { get; set; } = "ArchG1, ArchG1 Service Controller";
 
         [Category("Install"), DisplayName("Extra MSI properties"),
          Description("Added to the msiexec install command, for example INSTALLDIR=\"C:\\Arch\".")]
@@ -223,14 +223,14 @@ namespace ProbablyTheLatest.Settings
 
         public static List<AppInstaller> DefaultApps() => new List<AppInstaller>
         {
-            new AppInstaller { Name = AppInstaller.Arch, MsiFiles = "*.msi; !*PLU*; !*Stacker*; !*Service*Controller*", InstalledNames = "Arch", InstallByDefault = true },
+            new AppInstaller { Name = AppInstaller.Arch, MsiFiles = "*.msi; !*PLU*; !*Stacker*; !*Service*Controller*", InstalledNames = "ArchG1", InstallByDefault = true },
             new AppInstaller
             {
                 Name = AppInstaller.ServiceController, MsiFiles = DefaultServiceControllerMsis, InstalledNames = "ArchG1 Service Controller",
                 AlsoUninstall = DefaultServiceControllerRemove, InstallByDefault = true,
             },
-            new AppInstaller { Name = "PLU tool", MsiFiles = "*PLU*.msi", InstalledNames = "*PLU*" },
-            new AppInstaller { Name = "Stacker", MsiFiles = "*Stacker*.msi", InstalledNames = "*Stacker*" },
+            new AppInstaller { Name = "PLU tool", MsiFiles = "*PLU*.msi", InstalledNames = "ArchG1*Plu*" },
+            new AppInstaller { Name = "Stacker", MsiFiles = "*Stacker*.msi", InstalledNames = "ArchG1*Stacker*" },
         };
 
         public override string ToString() => Name;

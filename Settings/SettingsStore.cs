@@ -48,12 +48,28 @@ namespace ProbablyTheLatest.Settings
                 // Before apps, every MSI in the build folder was installed (PLU tool and Stacker too).
                 if (product.Apps.Count == 0 && product.Name == "Arch" && product.MsiPattern == "*.msi")
                     product.Apps = Product.DefaultApps();
+                // The first app defaults guessed the installed names; Apps and features shows ArchG1, ArchG1 UI PluTool, ArchG1 UI StackerCard.
+                foreach (var app in product.Apps)
+                {
+                    if (app.Name == AppInstaller.Arch && app.InstalledNames == "Arch")
+                        app.InstalledNames = "ArchG1";
+                    else if (app.Name == "PLU tool" && app.InstalledNames == "*PLU*")
+                        app.InstalledNames = "ArchG1*Plu*";
+                    else if (app.Name == "Stacker" && app.InstalledNames == "*Stacker*")
+                        app.InstalledNames = "ArchG1*Stacker*";
+                }
+                if (product.InstalledProductNames == "Arch, ArchG1 Service*Controller*")
+                    product.InstalledProductNames = new Product().InstalledProductNames;
                 foreach (var app in product.Apps.Where(a => a.Name == AppInstaller.ServiceController && a.MsiFiles == "*Service*Controller*.msi" && a.AlsoUninstall.Length == 0))
                 {
                     app.MsiFiles = Product.DefaultServiceControllerMsis;
                     app.AlsoUninstall = Product.DefaultServiceControllerRemove;
                 }
             }
+            if (settings.General.ArchProductName == "Arch")
+                settings.General.ArchProductName = "ArchG1";
+            if (settings.General.ArchProcessNames == "Arch")
+                settings.General.ArchProcessNames = "Arch, ArchG1";
             // Saved before there was a default Arch install folder.
             if (string.IsNullOrWhiteSpace(settings.General.ArchInstallFolder))
                 settings.General.ArchInstallFolder = GeneralSettings.DefaultArchInstallFolder;
