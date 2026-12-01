@@ -139,13 +139,14 @@ namespace ProbablyTheLatest.Services
                     if (!undone)
                         ImplementationService.Undo(state, log, dryRun);
 
-                    var bridgeFolder = BuildCatalog.BridgeFolder(product, build.Version);
+                    var bridgeFolder = BuildCatalog.BridgeFolder(product, environment.BridgeVersionFor(build.Version));
+                    log.Info("TransactionBridge from " + bridgeFolder);
                     string bridgeFiles = null;
                     var common = new Implementation { Name = "Bridge common files", Files = general.BridgeCommonFiles };
                     foreach (var implementation in new[] { common }.Concat(implementations))
                     {
                         if (implementation.UsesBridgeFiles && bridgeFiles == null)
-                            bridgeFiles = BridgeFiles.Resolve(product, build.Version, environment.BridgeBuild, general, log, dryRun);
+                            bridgeFiles = BridgeFiles.Resolve(product, environment.BridgeVersionFor(build.Version), environment.BridgeBuild, general, log, dryRun);
                         var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build, bridgeFolder, bridgeFiles ?? "");
                         if (implementation != common)
                             log.Info(implementation.Name + " from " + source);

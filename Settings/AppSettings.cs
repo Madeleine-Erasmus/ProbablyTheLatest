@@ -415,6 +415,15 @@ namespace ProbablyTheLatest.Settings
         [Browsable(false)]
         public string BridgeBuild { get; set; } = "";
 
+        /// <summary>
+        /// Whose TransactionBridge to use: an Arch version such as 27.19 (its ArchV.27.19\_TransactionBridge folder).
+        /// Empty: the environment's own version, with the product's overrides (27.20=27.19).
+        /// </summary>
+        [Browsable(false)]
+        public string BridgeVersion { get; set; } = "";
+
+        public string BridgeVersionFor(string buildVersion) => string.IsNullOrWhiteSpace(BridgeVersion) ? buildVersion : BridgeVersion.Trim();
+
         /// <summary>The product's apps this environment installs. Empty: the ones ticked for new environments.</summary>
         [Browsable(false)]
         [XmlArray("Apps"), XmlArrayItem("App")]
