@@ -329,7 +329,7 @@ namespace ProbablyTheLatest
             var configButtons = MakeRow(MakeLabel("Bridge config"),
                                         MakeButton("Configure bridge...", async (s, e) => await ConfigureBridge()),
                                         MakeButton("Save config for this environment", async (s, e) => await SaveBridgeConfig()),
-                                        MakeButton("Open config folder", (s, e) => OpenFolder(_settings.General.ArchConfigFolder), busyAware: false));
+                                        MakeOpenConfigButton());
             configButtons.Dock = DockStyle.Bottom;
             envBox.Controls.Add(_details);
             envBox.Controls.Add(configButtons);
@@ -515,6 +515,7 @@ namespace ProbablyTheLatest
                         MoveSavedConfig(env.Name, result.Name);
                     _settings.Environments[_settings.Environments.IndexOf(env)] = result;
                 }
+                SavePickedConfig(result.Name, wizard.PendingConfigFiles);
                 switchNow = wizard.SwitchNow;
                 FillEnvironments(result.Name);
                 SaveSettings();
@@ -531,10 +532,53 @@ namespace ProbablyTheLatest
                 return;
             var env = Clone(current);
             env.Name = UniqueName(current.Name + " copy", _settings.Environments.Select(e => e.Name));
+            CopySavedConfig(current.Name, env.Name);
             _settings.Environments.Add(env);
             FillEnvironments(env.Name);
             SaveSettings();
             EditEnvironment(env);
+        }
+
+        /// <summary>Keeps the config files picked in the setup window as the environment's own.</summary>
+        private void SavePickedConfig(string environmentName, Dictionary<string, string> files)
+        {
+            if (files.Count == 0)
+                return;
+            var folder = BridgeConfigService.EnvironmentFolder(environmentName);
+            foreach (var pair in files)
+            {
+                try
+                {
+                    Directory.CreateDirectory(folder);
+                    var target = Path.Combine(folder, pair.Key);
+                    if (!string.Equals(Path.GetFullPath(pair.Value), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
+                        File.Copy(pair.Value, target, overwrite: true);
+                    Write("Saved " + pair.Key + " for " + environmentName + ". It is put back in the Arch and service controller config folders on every switch.", LogKind.Info);
+                }
+                catch (Exception ex)
+                {
+                    Write("Couldn't save " + pair.Key + " for " + environmentName + ": " + ex.Message, LogKind.Warning);
+                }
+            }
+        }
+
+        /// <summary>A copied environment gets its own copy of the saved config files.</summary>
+        private void CopySavedConfig(string fromName, string toName)
+        {
+            try
+            {
+                var from = BridgeConfigService.EnvironmentFolder(fromName);
+                if (!Directory.Exists(from))
+                    return;
+                var to = BridgeConfigService.EnvironmentFolder(toName);
+                Directory.CreateDirectory(to);
+                foreach (var file in Directory.GetFiles(from))
+                    File.Copy(file, Path.Combine(to, Path.GetFileName(file)), overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                Write("Couldn't copy the saved bridge config: " + ex.Message, LogKind.Warning);
+            }
         }
 
         private void MoveSavedConfig(string oldName, string newName)
@@ -562,6 +606,22 @@ namespace ProbablyTheLatest
         /// Opens TransactionBridge_Configuration.exe from the Arch folder, then offers to keep what was
         /// configured as this environment's own config files (also copied to the service controller).
         /// </summary>
+        /// <summary>"Open config folder" with a drop-down: Arch's, the service controller's, or the environment's saved files.</summary>
+        private Button MakeOpenConfigButton()
+        {
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("Arch config folder", null, (s, e) => OpenFolder(_settings.General.ArchConfigFolder));
+            menu.Items.Add("Service controller config folder", null, (s, e) => OpenFolder(_settings.General.ServiceControllerConfigFolder));
+            menu.Items.Add("This environment's saved config files", null, (s, e) =>
+            {
+                if (CurrentEnvironment != null)
+                    OpenFolder(BridgeConfigService.EnvironmentFolder(CurrentEnvironment.Name));
+            });
+            Button button = null;
+            button = MakeButton("Open config folder ▾", (s, e) => menu.Show(button, new Point(0, button.Height)), busyAware: false);
+            return button;
+        }
+
         private async Task ConfigureBridge()
         {
             var env = CurrentEnvironment;

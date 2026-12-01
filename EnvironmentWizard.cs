@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -70,6 +71,11 @@ namespace ProbablyTheLatest
 
         /// <summary>The environment as filled in. A copy: the caller puts it in place of the original.</summary>
         public QaEnvironment Result { get; private set; }
+
+        /// <summary>Config files picked in step 2 to keep as the environment's own: file name to the file to copy.</summary>
+        public Dictionary<string, string> PendingConfigFiles { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        private readonly TableLayoutPanel _configFiles = new TableLayoutPanel { AutoSize = true, ColumnCount = 4, Margin = new Padding(0, 4, 0, 0) };
 
         /// <summary>A database added in step 3, for the caller to add to the saved databases.</summary>
         public DbProfile NewDatabase { get; private set; }
@@ -225,10 +231,25 @@ namespace ProbablyTheLatest
                 combo.Items.AddRange(options.Cast<object>().ToArray());
                 combo.SelectedIndex = 0;
                 _types[type] = combo;
+                combo.SelectedIndexChanged += (s, e) => ShowConfigFiles();
                 table.Controls.Add(new Label { Text = type, AutoSize = true, Margin = new Padding(3, 7, 12, 3) });
                 table.Controls.Add(combo);
             }
             panel.Controls.Add(table);
+
+            // The implementations' own config files, kept with the environment and put back on every switch.
+            panel.Controls.Add(new Label { Text = "Config files", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 12, 3, 0) });
+            panel.Controls.Add(Hint("Each implementation's own config file is saved with this environment and copied into the Arch and service " +
+                                    "controller config folders on every switch. Configure it, then take Arch's current copy, or pick a file."));
+            panel.Controls.Add(_configFiles);
+            var configure = new Button { Text = "Configure bridge...", AutoSize = true, Padding = new Padding(6, 2, 6, 2) };
+            configure.Click += async (s, e) => await Configure(configure);
+            var openArch = new Button { Text = "Open Arch config folder", AutoSize = true, Padding = new Padding(6, 2, 6, 2) };
+            openArch.Click += (s, e) => OpenFolder(_settings.General.ArchConfigFolder);
+            var configButtons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+            configButtons.Controls.Add(configure);
+            configButtons.Controls.Add(openArch);
+            panel.Controls.Add(configButtons);
             return panel;
         }
 
@@ -359,6 +380,7 @@ namespace ProbablyTheLatest
                 }
                 pair.Value.SelectedItem = match ?? NoneText;
             }
+            ShowConfigFiles();
 
             var db = _settings.FindDb(env.Database);
             _savedDb.SelectedItem = db?.Name ?? NoneText;
@@ -434,7 +456,7 @@ namespace ProbablyTheLatest
                 _bridgeSource.Items.Add(selected);
             _bridgeSource.SelectedItem = selected;
             _bridgeSourceHint.Text = problem.Length > 0
-                ? problem + (branches.Count > 0 ? " Showing the ones on this PC." : "")
+                ? "can't reach the testing folder" + (branches.Count > 0 ? ", showing the copies on this PC" : "")
                 : "or one of " + branches.Count + " testing branches";
             _bridgeSourceHint.ForeColor = problem.Length > 0 ? Color.DarkOrange : Color.DimGray;
         }
@@ -649,6 +671,115 @@ namespace ProbablyTheLatest
                 default:
                     return null;
             }
+        }
+
+        /// <summary>The own config files of the implementations picked in step 2.</summary>
+        private List<string> PickedConfigFiles() =>
+            _types.Values.Select(c => c.SelectedItem as string).Where(n => n != null && n != NoneText)
+                  .Select(n => _settings.FindImplementation(n)?.ConfigFileName)
+                  .Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        /// <summary>One row per config file: whether the environment has it, and buttons to take or pick one.</summary>
+        private void ShowConfigFiles()
+        {
+            _configFiles.SuspendLayout();
+            _configFiles.Controls.Clear();
+            _configFiles.RowCount = 0;
+            var files = PickedConfigFiles();
+            if (files.Count == 0)
+                _configFiles.Controls.Add(new Label { Text = "The implementations picked have no config files of their own.", AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(3, 4, 3, 3) });
+            var savedFolder = _original == null ? null : BridgeConfigService.EnvironmentFolder(_original.Name);
+            foreach (var file in files)
+            {
+                var arch = Path.Combine(_settings.General.ArchConfigFolder ?? "", file);
+                var saved = savedFolder == null ? null : Path.Combine(savedFolder, file);
+                string status;
+                var color = Color.DimGray;
+                if (PendingConfigFiles.TryGetValue(file, out var pending))
+                {
+                    status = "saved from " + pending + " when you click Save";
+                    color = Color.ForestGreen;
+                }
+                else if (saved != null && File.Exists(saved))
+                {
+                    status = "saved for this environment (" + File.GetLastWriteTime(saved).ToString("yyyy-MM-dd HH:mm") + ")";
+                    color = Color.ForestGreen;
+                }
+                else if (File.Exists(arch))
+                {
+                    status = "not saved for this environment yet. Arch has one";
+                    color = Color.DarkOrange;
+                }
+                else
+                {
+                    status = "not configured yet. Click Configure bridge";
+                    color = Color.DarkOrange;
+                }
+                _configFiles.Controls.Add(new Label { Text = file, AutoSize = true, Margin = new Padding(3, 7, 12, 3) });
+                _configFiles.Controls.Add(new Label { Text = status, AutoSize = true, ForeColor = color, Margin = new Padding(3, 7, 12, 3) });
+                var take = new Button { Text = "Use Arch's current", AutoSize = true, Enabled = File.Exists(arch) };
+                take.Click += (s, e) =>
+                {
+                    PendingConfigFiles[file] = arch;
+                    ShowConfigFiles();
+                };
+                var browse = new Button { Text = "Pick a file...", AutoSize = true };
+                browse.Click += (s, e) =>
+                {
+                    using (var dialog = new OpenFileDialog { Title = "Config file to use as " + file, Filter = "Config files (*.xml)|*.xml|All files (*.*)|*.*" })
+                    {
+                        if (Directory.Exists(_settings.General.ArchConfigFolder))
+                            dialog.InitialDirectory = _settings.General.ArchConfigFolder;
+                        if (dialog.ShowDialog(this) != DialogResult.OK)
+                            return;
+                        PendingConfigFiles[file] = dialog.FileName;
+                        ShowConfigFiles();
+                    }
+                };
+                _configFiles.Controls.Add(take);
+                _configFiles.Controls.Add(browse);
+            }
+            _configFiles.ResumeLayout();
+        }
+
+        /// <summary>Runs TransactionBridge_Configuration.exe, then offers to keep what it wrote.</summary>
+        private async Task Configure(Button button)
+        {
+            button.Enabled = false;
+            string problem = null;
+            try
+            {
+                await Task.Run(() => BridgeConfigService.RunConfigurator(_settings.General, new Log((t, k) => { })));
+            }
+            catch (Exception ex)
+            {
+                problem = ex.Message;
+            }
+            finally
+            {
+                button.Enabled = true;
+            }
+            if (problem != null)
+            {
+                MessageBox.Show(this, problem, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            // What the configurator wrote in Arch's config folder becomes the environment's.
+            foreach (var file in PickedConfigFiles())
+            {
+                var arch = Path.Combine(_settings.General.ArchConfigFolder ?? "", file);
+                if (File.Exists(arch))
+                    PendingConfigFiles[file] = arch;
+            }
+            ShowConfigFiles();
+        }
+
+        private static void OpenFolder(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+                return;
+            Directory.CreateDirectory(folder);
+            System.Diagnostics.Process.Start("explorer.exe", "\"" + folder + "\"");
         }
 
         private QaEnvironment Build()

@@ -39,6 +39,11 @@ keep those config files as the environment's own: they are copied to the service
 to that environment. **Save config for this environment** does the same without opening the configurator. Saved copies are
 in `%LOCALAPPDATA%\ProbablyTheLatest\Environments\<environment>`.
 
+Step 2 of the setup window lists the config file of each implementation picked, and whether the environment has it saved.
+**Use Arch's current** takes the one in Arch's config folder, **Pick a file...** takes any file, and **Configure bridge...**
+runs the configurator and takes what it wrote. They are saved when you click Save, and a copied environment gets its own
+copy. **Open config folder** on the Switch tab opens Arch's, the service controller's or the environment's saved files.
+
 ## Setup package
 
 Every push to GitHub builds `ProbablyTheLatest-1.0.<run>.msi` (`.github/workflows/build.yml`). Open the run under the
