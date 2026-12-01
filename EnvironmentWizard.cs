@@ -191,7 +191,7 @@ namespace ProbablyTheLatest
             var versionRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
             versionRow.Controls.Add(_bridgeVersion);
             versionRow.Controls.Add(_bridgeVersionHint);
-            AddField(bridgeRow, "TransactionBridge version", versionRow);
+            AddField(bridgeRow, "Arch version", versionRow);
             AddField(bridgeRow, "TransactionBridge build", _bridgeBuild, "the newest TransactionBridge_Imp build each time, or pin one");
             _bridgeVersion.DropDown += (s, e) => FillBridgeVersions();
             _bridgeVersion.TextChanged += (s, e) => ShowBridgeVersionHint();
@@ -625,7 +625,7 @@ namespace ProbablyTheLatest
                 env.Name + ": " + env.Product + " " + env.Version + ", " + (env.Build.Length == 0 ? "latest build" : "build " + env.Build),
                 "Installs: " + (env.Apps.Count == 0 ? "nothing" : string.Join(", ", env.Apps)),
                 (env.Chosen().Any() ? "Bridge: " + env.DescribeBridge() : "Bridge: no implementations") +
-                    ", TransactionBridge " + (env.BridgeVersion.Length == 0 ? "of " + env.Version : "of " + env.BridgeVersion) +
+                    ", TransactionBridge from Arch " + (env.BridgeVersion.Length == 0 ? env.Version : env.BridgeVersion) +
                     (env.BridgeBuild.Length == 0 ? " (newest build)" : " build " + env.BridgeBuild),
                 env.Database.Length > 0 ? "Database: " + env.Database + (_addNew.Checked ? " (new)" : "") : "Database: Arch.ini is left alone",
                 "Reinstall: " + Describe(env.Reinstall).ToLowerInvariant() + ". Service controller: " + Describe(env.StartServiceController).ToLowerInvariant() + ".",

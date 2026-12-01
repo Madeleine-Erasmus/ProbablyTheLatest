@@ -379,7 +379,7 @@ namespace ProbablyTheLatest
             {
                 Add("Build", (env.Product + " " + env.Version).Trim() + (string.IsNullOrWhiteSpace(env.Build) ? ", latest build" : ", build " + env.Build));
                 if (!string.IsNullOrWhiteSpace(env.BridgeVersion) || !string.IsNullOrWhiteSpace(env.BridgeBuild))
-                    Add("TransactionBridge", (string.IsNullOrWhiteSpace(env.BridgeVersion) ? "" : "from " + env.BridgeVersion.Trim()) +
+                    Add("TransactionBridge", (string.IsNullOrWhiteSpace(env.BridgeVersion) ? "" : "from Arch " + env.BridgeVersion.Trim()) +
                                              (string.IsNullOrWhiteSpace(env.BridgeVersion) || string.IsNullOrWhiteSpace(env.BridgeBuild) ? "" : ", ") +
                                              (string.IsNullOrWhiteSpace(env.BridgeBuild) ? "" : "build " + env.BridgeBuild.Trim()));
                 var apps = env.AppsFor(_settings.FindProduct(env.Product));
