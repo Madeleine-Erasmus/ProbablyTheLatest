@@ -66,6 +66,23 @@ namespace ProbablyTheLatest.Services
                     lines.Add(new StatusLine(app.Name, string.Join(", ", found.Select(a => a.DisplayVersion)), StatusKind.Neutral));
             }
 
+            // The TransactionBridge DLLs in the install folders, and where the last switch or upgrade copied them from.
+            var archBridge = BridgeVersionIn(Switcher.ArchFolder(general));
+            var scBridge = BridgeVersionIn(sc.Folder);
+            var copiedFrom = settings.Installed.Select(i => i.Bridge).FirstOrDefault(b => !string.IsNullOrWhiteSpace(b)) ?? "";
+            string bridgeText;
+            if (archBridge.Length == 0 && scBridge.Length == 0)
+                bridgeText = "no TransactionBridge DLLs found";
+            else if (archBridge == scBridge || scBridge.Length == 0 || archBridge.Length == 0)
+                bridgeText = (archBridge.Length > 0 ? archBridge : scBridge) +
+                             (archBridge.Length == 0 ? " (service controller only)" : scBridge.Length == 0 && scInstalled.Count > 0 ? " (Arch only)" : "");
+            else
+                bridgeText = "Arch " + archBridge + ", service controller " + scBridge;
+            if (copiedFrom.Length > 0 && (archBridge.Length > 0 || scBridge.Length > 0) && !bridgeText.Contains(copiedFrom))
+                bridgeText += ", from " + copiedFrom;
+            lines.Add(new StatusLine("TransactionBridge", bridgeText,
+                archBridge.Length > 0 && scBridge.Length > 0 && archBridge != scBridge ? StatusKind.Attention : StatusKind.Neutral));
+
             var state = settings.Installed.FirstOrDefault(s => !string.IsNullOrEmpty(s.Build));
             if (state != null)
                 lines.Add(new StatusLine("Last switch",
@@ -101,6 +118,31 @@ namespace ProbablyTheLatest.Services
             }
 
             return lines;
+        }
+
+        /// <summary>
+        /// The version of the TransactionBridge in an install folder: TransactionBridge_Common.dll's file version, or
+        /// the newest TransactionBridge_*.dll's. Empty when there is none.
+        /// </summary>
+        public static string BridgeVersionIn(string folder)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+                    return "";
+                var common = Path.Combine(folder, "TransactionBridge_Common.dll");
+                var file = File.Exists(common) ? common
+                    : Directory.GetFiles(folder, "TransactionBridge_*.dll").OrderByDescending(File.GetLastWriteTime).FirstOrDefault();
+                if (file == null)
+                    return "";
+                var info = System.Diagnostics.FileVersionInfo.GetVersionInfo(file);
+                var version = (info.FileVersion ?? "").Trim();
+                return version.Length > 0 ? version : File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm");
+            }
+            catch (Exception)
+            {
+                return "";
+            }
         }
     }
 }
