@@ -20,9 +20,4 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
 
-  <!-- Lets the project build without the .NET Framework targeting pack (for example on a build server). -->
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-  </ItemGroup>
-
 </Project>
