@@ -45,6 +45,7 @@ namespace ProbablyTheLatest
         private readonly TextBox _password = new TextBox { Width = 200, UseSystemPasswordChar = true };
         private readonly NumericUpDown _branch = new NumericUpDown { Width = 80, Maximum = 99999, Value = 1 };
         private readonly NumericUpDown _workstation = new NumericUpDown { Width = 80, Maximum = 99999 };
+        private readonly ComboBox _workstations = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420, Visible = false };
         private readonly Label _testResult = new Label { AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
         private TableLayoutPanel _newDbFields;
 
@@ -218,7 +219,18 @@ namespace ProbablyTheLatest
             AddField(_newDbFields, "SQL user", _user);
             AddField(_newDbFields, "SQL password", _password, "encrypted for your Windows login");
             AddField(_newDbFields, "Branch number", _branch);
-            AddField(_newDbFields, "Workstation number", _workstation, "0 leaves it as it is");
+            var find = new Button { Text = "Find workstations", AutoSize = true };
+            find.Click += async (s, e) => await FindWorkstations();
+            var workstationRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+            workstationRow.Controls.Add(_workstation);
+            workstationRow.Controls.Add(find);
+            workstationRow.Controls.Add(_workstations);
+            AddField(_newDbFields, "Workstation number", workstationRow);
+            _workstations.SelectedIndexChanged += (s, e) =>
+            {
+                if (_workstations.SelectedItem is WorkstationRow row)
+                    _workstation.Value = Math.Min(_workstation.Maximum, row.Number);
+            };
             var test = new Button { Text = "Test connection", AutoSize = true };
             test.Click += async (s, e) => await TestConnection();
             var testRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
@@ -376,6 +388,40 @@ namespace ProbablyTheLatest
                 var version = await Task.Run(() => DbTest.Connect(db));
                 _testResult.ForeColor = Color.ForestGreen;
                 _testResult.Text = "Connected (SQL Server " + version + ")";
+            }
+            catch (Exception ex)
+            {
+                _testResult.ForeColor = Color.Firebrick;
+                _testResult.Text = ex.Message;
+            }
+        }
+
+        /// <summary>Lists the database's workstations (this PC's first) and the free numbers to pick from.</summary>
+        private async Task FindWorkstations()
+        {
+            if (_server.Text.Trim().Length == 0 || _database.Text.Trim().Length == 0)
+            {
+                _testResult.ForeColor = Color.Firebrick;
+                _testResult.Text = "Fill in the server and database first.";
+                return;
+            }
+            var db = NewDbFromFields();
+            _testResult.ForeColor = Color.DimGray;
+            _testResult.Text = "Reading workstations...";
+            try
+            {
+                var rows = await Task.Run(() => WorkstationLookup.Find(db));
+                _workstations.Items.Clear();
+                _workstations.Items.AddRange(rows.Cast<object>().ToArray());
+                _workstations.Visible = true;
+                var pick = rows.FirstOrDefault(r => r.Number == (int)_workstation.Value && !r.IsFree)
+                           ?? rows.FirstOrDefault(r => r.IsThisPc) ?? rows.FirstOrDefault(r => r.IsFree);
+                if (pick != null)
+                    _workstations.SelectedItem = pick;
+                var mine = rows.Count(r => r.IsThisPc);
+                _testResult.ForeColor = Color.ForestGreen;
+                _testResult.Text = rows.Count(r => !r.IsFree) + " workstations, " +
+                                   (mine == 0 ? "none for " + Environment.MachineName + " yet: pick a free number" : mine + " for this PC") + ".";
             }
             catch (Exception ex)
             {
