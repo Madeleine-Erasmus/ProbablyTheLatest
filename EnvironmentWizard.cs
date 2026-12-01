@@ -227,7 +227,19 @@ namespace ProbablyTheLatest
             AddField(_newDbFields, "", testRow);
             panel.Controls.Add(_newDbFields);
 
-            _useSaved.CheckedChanged += (s, e) => UpdateDbMode();
+            // The two options sit in different panels, so Windows doesn't switch them as a pair: do it here.
+            _useSaved.CheckedChanged += (s, e) =>
+            {
+                if (_useSaved.Checked)
+                    _addNew.Checked = false;
+                UpdateDbMode();
+            };
+            _addNew.CheckedChanged += (s, e) =>
+            {
+                if (_addNew.Checked)
+                    _useSaved.Checked = false;
+                UpdateDbMode();
+            };
             _windowsLogin.CheckedChanged += (s, e) => _user.Enabled = _password.Enabled = !_windowsLogin.Checked;
             _server.TextChanged += (s, e) => SuggestDbName();
             _database.TextChanged += (s, e) => SuggestDbName();
