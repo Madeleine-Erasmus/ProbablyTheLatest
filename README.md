@@ -78,7 +78,8 @@ changed on Options > Paths > "TransactionBridge testing folder".
 
 | Tab | What |
 | --- | --- |
-| Switch environment | Shows what's installed and running on this PC, and whether a newer build is out. Start the service controller as a console or a service, or stop it. Pick an environment, see its details, and Switch or Preview. Help me set up an environment, Edit, Copy and Delete. Configure the Bridge. |
+| Switch environment | Pick an environment, see its details, and Switch or Preview. Help me set up an environment, Edit, Copy and Delete. Configure the Bridge. |
+| My PC | What's installed and running on this PC: Arch, the service controller, PLU tool, Stacker, the TransactionBridge DLLs and implementations with their versions, the database, and whether a newer build is out. Start the service controller as a console or a service, or stop it. |
 | Upgrade | Upgrade the installed Arch to the latest build, or only the TransactionBridge, from a released or testing build. |
 | Builds | Every build found on the share, newest first. Double-click one to pin the current environment to it. "Show installed" lists what Windows has installed. |
 | Implementations | Every Bridge implementation: its files, its types, its name in TransactionBridgeConfig.xml and its own config file. **Check files** shows which are found for the current environment's version. |

@@ -71,6 +71,7 @@ namespace ProbablyTheLatest
             Controls.Add(split);
 
             BuildSwitchTab();
+            BuildMyPcTab();
             BuildUpgradeTab();
             BuildBuildsTab();
             BuildLocalTab();
@@ -281,6 +282,30 @@ namespace ProbablyTheLatest
 
         private QaEnvironment CurrentEnvironment => _envCombo.SelectedItem as QaEnvironment;
 
+        /// <summary>What is installed and running on this PC, and the service controller buttons.</summary>
+        private void BuildMyPcTab()
+        {
+            var page = new TabPage("My PC") { Padding = new Padding(8) };
+            var statusBox = new GroupBox { Text = "This PC", Dock = DockStyle.Fill, Padding = new Padding(8, 4, 8, 4) };
+            var statusScroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+            _status = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
+            _status.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            _status.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            var scButtons = MakeRow(MakeButton("Refresh", async (s, e) => await RefreshStatus(), busyAware: false),
+                                    MakeButton("Service controller: start as console", async (s, e) => await ServiceControllerAction(ServiceControllerStart.Console)),
+                                    MakeButton("Start as service", async (s, e) => await ServiceControllerAction(ServiceControllerStart.Service)),
+                                    MakeButton("Stop", async (s, e) => await ServiceControllerAction(ServiceControllerStart.None)),
+                                    MakeButton("Desktop shortcut", async (s, e) => await RunBusy("Desktop shortcut", ProcessControl.CreateDesktopShortcut)));
+            scButtons.Dock = DockStyle.Bottom;
+            statusScroll.Controls.Add(_status);
+            statusBox.Controls.Add(statusScroll);
+            statusBox.Controls.Add(scButtons);
+
+            page.Controls.Add(statusBox);
+            page.Enter += async (s, e) => await RefreshStatus();
+            _tabs.TabPages.Add(page);
+        }
+
         private void BuildSwitchTab()
         {
             var page = new TabPage("Switch environment") { Padding = new Padding(8) };
@@ -296,18 +321,6 @@ namespace ProbablyTheLatest
                               MakeButton("Copy", (s, e) => CopyEnvironment()),
                               MakeButton("Delete", (s, e) => DeleteEnvironment()),
                               MakeLabel("   "), helpMe);
-
-            var statusBox = new GroupBox { Text = "This PC", Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(8, 4, 8, 4) };
-            _status = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
-            _status.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            _status.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            var scButtons = MakeRow(MakeButton("Refresh", async (s, e) => await RefreshStatus(), busyAware: false),
-                                    MakeButton("Service controller: start as console", async (s, e) => await ServiceControllerAction(ServiceControllerStart.Console)),
-                                    MakeButton("Start as service", async (s, e) => await ServiceControllerAction(ServiceControllerStart.Service)),
-                                    MakeButton("Stop", async (s, e) => await ServiceControllerAction(ServiceControllerStart.None)),
-                                    MakeButton("Desktop shortcut", async (s, e) => await RunBusy("Desktop shortcut", ProcessControl.CreateDesktopShortcut)));
-            statusBox.Controls.Add(scButtons);
-            statusBox.Controls.Add(_status);
 
             // The selected environment, read only: only what is filled in. Edit opens the step-by-step window.
             var envBox = new GroupBox { Text = "Environment", Dock = DockStyle.Fill, Padding = new Padding(8, 4, 8, 4) };
@@ -330,7 +343,6 @@ namespace ProbablyTheLatest
             bottom.Dock = DockStyle.Bottom;
 
             page.Controls.Add(envBox);
-            page.Controls.Add(statusBox);
             page.Controls.Add(top);
             page.Controls.Add(bottom);
             _tabs.TabPages.Add(page);
