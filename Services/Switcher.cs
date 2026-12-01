@@ -18,9 +18,13 @@ namespace ProbablyTheLatest.Services
                 var general = settings.General;
                 var product = settings.FindProduct(environment.Product)
                               ?? throw new InvalidOperationException("Pick a product for " + environment.Name + ".");
-                var implementation = string.IsNullOrWhiteSpace(environment.Implementation) ? null
-                    : settings.FindImplementation(environment.Implementation)
-                      ?? throw new InvalidOperationException("Implementation " + environment.Implementation + " isn't set up on the Implementations tab.");
+                var chosen = environment.Chosen().Select(c => new
+                {
+                    c.Type,
+                    Implementation = settings.FindImplementation(c.Implementation)
+                                     ?? throw new InvalidOperationException(c.Type + " implementation " + c.Implementation + " isn't set up on the Implementations tab."),
+                }).ToList();
+                var implementations = chosen.Select(c => c.Implementation).Distinct().ToList();
                 var db = !environment.WriteDatabase ? null
                     : settings.FindDb(environment.Database)
                       ?? throw new InvalidOperationException("Pick a database for " + environment.Name + ", or untick 'Write database into Arch.ini'.");
@@ -85,33 +89,49 @@ namespace ProbablyTheLatest.Services
 
                 var archFolder = ArchFolder(general);
                 var scFolder = ServiceControllerFolder(general);
-                if (implementation != null && environment.CopyImplementation)
+                if (implementations.Count > 0 && environment.CopyImplementation)
                 {
-                    log.Step("Copying " + implementation.Name + " DLLs");
+                    log.Step("Copying " + string.Join(", ", implementations.Select(i => i.Name)) + " DLLs");
                     if (!reinstall)
                         ImplementationService.Undo(state, log, dryRun);
 
                     var bridgeFolder = BuildCatalog.BridgeFolder(product, build.Version);
-                    var bridgeFiles = implementation.UsesBridgeFiles ? BridgeFiles.Resolve(product, build.Version, general, log, dryRun) : "";
-                    var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build, bridgeFolder, bridgeFiles);
-                    log.Info("From " + source);
-                    var targets = new List<CopyTarget>();
-                    if (implementation.CopyToArch)
-                        targets.Add(new CopyTarget("Arch", archFolder));
-                    if (implementation.CopyToServiceController)
-                        targets.Add(new CopyTarget("Service controller", scFolder));
-                    if (!dryRun || Directory.Exists(source))
-                        ImplementationService.Copy(implementation, source, targets, general.ReplaceExistingDependencies, state, log, dryRun);
-                    if (!dryRun)
-                        state.Implementation = implementation.Name;
-
-                    if (!string.IsNullOrWhiteSpace(implementation.BridgeImplementationValue))
+                    string bridgeFiles = null;
+                    var common = new Implementation { Name = "Bridge common files", Files = general.BridgeCommonFiles };
+                    foreach (var implementation in new[] { common }.Concat(implementations))
                     {
-                        log.Step("Setting " + implementation.BridgeImplementationType + "Implementation to " + implementation.BridgeImplementationValue);
-                        BridgeConfigService.SetImplementation("Arch", general.ArchConfigFolder, implementation.BridgeImplementationType,
-                                                              implementation.BridgeImplementationValue.Trim(), log, dryRun);
-                        BridgeConfigService.SetImplementation("Service controller", general.ServiceControllerConfigFolder, implementation.BridgeImplementationType,
-                                                              implementation.BridgeImplementationValue.Trim(), log, dryRun);
+                        if (implementation.UsesBridgeFiles && bridgeFiles == null)
+                            bridgeFiles = BridgeFiles.Resolve(product, build.Version, general, log, dryRun);
+                        var source = implementation.ExpandSourceFolder(general.ImplementationLibraryFolder, build.Version, build.Build, bridgeFolder, bridgeFiles ?? "");
+                        if (implementation != common)
+                            log.Info(implementation.Name + " from " + source);
+                        var targets = new List<CopyTarget>();
+                        if (implementation.CopyToArch)
+                            targets.Add(new CopyTarget("Arch", archFolder));
+                        if (implementation.CopyToServiceController)
+                            targets.Add(new CopyTarget("Service controller", scFolder));
+                        if (!dryRun || Directory.Exists(source))
+                            ImplementationService.Copy(implementation, source, targets, general.ReplaceExistingDependencies, state, log, dryRun);
+                    }
+                    if (!dryRun)
+                        state.Implementation = string.Join(", ", implementations.Select(i => i.Name));
+                }
+
+                if (chosen.Count > 0)
+                {
+                    log.Step("Setting the implementations in TransactionBridgeConfig.xml");
+                    foreach (var choice in chosen)
+                    {
+                        BridgeConfigService.SetImplementation("Arch", general.ArchConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
+                        BridgeConfigService.SetImplementation("Service controller", general.ServiceControllerConfigFolder, choice.Type, choice.Implementation.BridgeValue, log, dryRun);
+                    }
+
+                    var configFiles = implementations.Select(i => i.ConfigFileName).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
+                    if (configFiles.Count > 0)
+                    {
+                        log.Step("Implementation config files");
+                        foreach (var missing in BridgeConfigService.PrepareConfigFiles(environment.Name, configFiles, general, log, dryRun))
+                            log.Warn(missing + " isn't set up yet. Click 'Configure bridge' after the switch to create it.");
                     }
                 }
 

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Serialization;
@@ -32,6 +33,7 @@ namespace ProbablyTheLatest.Settings
             }
 
             settings.Implementations = ImplementationStore.Load(settings.General, out _);
+            MoveImplementationToBridge(settings);
             Current = settings;
             return settings;
         }
@@ -44,6 +46,22 @@ namespace ProbablyTheLatest.Settings
                     product.InstalledProductNames = new Product().InstalledProductNames;
             if (settings.General.ServiceControllerExe == "ArchG1UIServiceController.exe")
                 settings.General.ServiceControllerExe = "";
+        }
+
+        /// <summary>Older environments had one implementation; now there is one per type (Fiscal, EFT and so on).</summary>
+        private static void MoveImplementationToBridge(AppSettings settings)
+        {
+            foreach (var env in settings.Environments)
+            {
+                if (string.IsNullOrWhiteSpace(env.Implementation))
+                    continue;
+                if (env.Bridge.Count == 0)
+                {
+                    var impl = settings.FindImplementation(env.Implementation);
+                    env.Set(impl?.TypeList().FirstOrDefault() ?? "Fiscal", env.Implementation);
+                }
+                env.Implementation = null;
+            }
         }
 
         public static void Use(AppSettings settings) => Current = settings;

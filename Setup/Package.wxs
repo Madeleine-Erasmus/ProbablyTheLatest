@@ -1,0 +1,39 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    Installs ProbablyTheLatest for everyone on the PC in C:\Program Files\ProbablyTheLatest, with a Start
+    menu shortcut. A newer version replaces the old one. Personal settings stay in %LOCALAPPDATA%.
+    Keep the UpgradeCode the same forever, or new versions install next to old ones.
+  -->
+  <Package Name="ProbablyTheLatest"
+           Manufacturer="ProbablyTheLatest"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="F61EDE83-CB67-4F2F-8B04-8FFE588EBB55"
+           Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer ProbablyTheLatest is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="ProbablyTheLatest" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="ProbablyTheLatest">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.AppDir)**">
+        <Exclude Files="$(var.AppDir)**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="AppShortcut" Name="ProbablyTheLatest" Description="Switch Arch QA environments"
+                  Target="[INSTALLFOLDER]ProbablyTheLatest.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\ProbablyTheLatest" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Package>
+</Wix>

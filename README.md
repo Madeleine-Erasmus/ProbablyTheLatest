@@ -7,9 +7,12 @@ interactive Bridge install:
 2. Closes Arch and the service controller, and stops its Windows service if one is set.
 3. Uninstalls the installed Arch and silently installs the build's MSI(s) (`msiexec /qn`, with a log per install).
    This is skipped when that build is already installed, so switching implementation or database takes seconds.
-4. Copies the implementation's DLLs from the version's TransactionBridge files into the Arch and service controller install folders.
+4. Copies the DLLs of every implementation the environment uses (one per type: Fiscal, EFT, Airtime and so on), plus the
+   Bridge common files, from the version's TransactionBridge files into the Arch and service controller install folders.
    Files it replaces are backed up and put back on the next switch.
-5. Sets `<FiscalImplementation>` (or another type) in `TransactionBridgeConfig.xml` for Arch and the service controller.
+5. Sets `<FiscalImplementation>`, `<EFTImplementation>` and so on in `TransactionBridgeConfig.xml` for Arch and the service
+   controller, creating the file if it isn't there. Each implementation's own config file (`TransactionBridge_ZimraConfig.xml`)
+   is put in place: the environment's saved copy if there is one, otherwise copied between Arch and the service controller.
 6. Writes the environment's database into `C:\Arch\Arch.ini`. Only the database settings change, and the password is encrypted the way Arch does it.
 7. Starts the service controller again, either as a console (the Windows service is stopped first) or as the Windows service, and
    puts a "Service Controller (console)" shortcut on the desktop.
@@ -18,13 +21,37 @@ interactive Bridge install:
 
 Build: open `ProbablyTheLatest.csproj` in Visual Studio (or run `dotnet build`). It targets .NET Framework 4.8 and runs as administrator, which MSI installs need.
 
+## Setting up an environment
+
+**Help me set up an environment** on the Switch tab opens a window with the steps one under the other: name and build,
+Bridge implementations (one per type), database (a saved one or a new one, with Test connection), what happens when
+switching, and a check before saving. **Edit** opens the same window filled in. The Switch tab itself only shows the
+details that are filled in.
+
+## Bridge config files
+
+**Configure bridge...** opens `TransactionBridge_Configuration.exe` from the Arch folder (it is one of the Bridge common
+files, so it is there after a switch). Pick the implementation, keep the folder on
+`C:\ProgramData\Spinnaker Software\Arch Retail System\Default` and click Configure. When it closes, the app offers to
+keep those config files as the environment's own: they are copied to the service controller and put back on every switch
+to that environment. **Save config for this environment** does the same without opening the configurator. Saved copies are
+in `%LOCALAPPDATA%\ProbablyTheLatest\Environments\<environment>`.
+
+## Setup package
+
+Every push to GitHub builds `ProbablyTheLatest-1.0.<run>.msi` (`.github/workflows/build.yml`). Open the run under the
+repo's **Actions** tab and download it from **Artifacts**. Pushing a tag such as `v1.1` also attaches the MSI to a GitHub
+release. The MSI installs to `C:\Program Files\ProbablyTheLatest` with a Start menu shortcut, and a newer MSI replaces an
+older one. To build it yourself on Windows: build the app in Release, then
+`dotnet build Setup\ProbablyTheLatest.Setup.wixproj -c Release`.
+
 ## Tabs
 
 | Tab | What |
 | --- | --- |
-| Switch environment | Shows what's installed and running on this PC, and whether a newer build is out. Start the service controller as a console or a service, or stop it. Pick an environment and its database (remembered per environment), then Switch or Preview. |
+| Switch environment | Shows what's installed and running on this PC, and whether a newer build is out. Start the service controller as a console or a service, or stop it. Pick an environment, see its details, and Switch or Preview. Help me set up an environment, Edit, Copy and Delete. Configure the Bridge. |
 | Builds | Every build found on the share, newest first. Double-click one to pin the current environment to it. "Show installed" lists what Windows has installed. |
-| Implementations | Every Bridge implementation and its files. **Check files** shows which are found for the current environment's version. |
+| Implementations | Every Bridge implementation: its files, its types, its name in TransactionBridgeConfig.xml and its own config file. **Check files** shows which are found for the current environment's version. |
 | Databases | Server, database, login, branch and workstation. Use "Test connection" to check one. |
 | Options | Install folders, config folders, process and service names, and the build share and MSI pattern per product. |
 
@@ -41,6 +68,8 @@ components are the files it installs. For example, Zimra installs `TransactionBr
 - To make an edit the default for everyone, copy it into this repo's `Implementations.xml` and commit. New implementations
   in the repo file are added to each user's file the next time the app starts. Their own edits are kept.
 - **Update from Bridge setup...** reads `Product.wxs` again and adds new implementations and files without removing hand-added lines.
+  It also reads each implementation's project next to the Setup folder for its types (`[Export(typeof(IFiscalImplementation))]`),
+  its name in TransactionBridgeConfig.xml (`EnumImplementations.Zimra`) and its config file (`ConstConfigFileName`).
 - Options > Implementations file can point at a shared file so the whole QA team uses one list.
 - `TransactionBridge_*` files are always copied. Other DLLs (Newtonsoft.Json and so on) are only copied when the folder
   doesn't have them yet, so Arch keeps its own version. Options > "Replace DLLs that are already there" changes that.
@@ -66,4 +95,5 @@ Everything personal lives in `%LOCALAPPDATA%\ProbablyTheLatest`, never in the re
 | `BridgeFiles\` | Unpacked TransactionBridge installers, per version. |
 | `MsiCache\` | Local copies of the last few builds' MSIs. |
 | `Logs\` | msiexec logs, one per install, uninstall or extract. |
+| `Environments\` | Each environment's saved Bridge config files. |
 | `Backups\` | Arch.ini, bridge configs and DLLs as they were before the tool replaced them. |

@@ -10,12 +10,15 @@ namespace ProbablyTheLatest.Settings
             {
                 Name = "Arch",
                 BuildShareFolder = @"\\archsvr1\Apps\Arch\Update",
-                InstalledProductNames = "ArchG1*",
             });
 
             // Implementations come from Implementations.xml (see ImplementationStore).
-            settings.Environments.Add(new QaEnvironment { Name = "Zimra 27.20", Product = "Arch", Version = "27.20", Implementation = "Zimra" });
-            settings.Environments.Add(new QaEnvironment { Name = "AGT 27.20", Product = "Arch", Version = "27.20", Implementation = "AGT" });
+            var zimra = new QaEnvironment { Name = "Zimra 27.20", Product = "Arch", Version = "27.20" };
+            zimra.Set("Fiscal", "Zimra");
+            var agt = new QaEnvironment { Name = "AGT 27.20", Product = "Arch", Version = "27.20" };
+            agt.Set("Fiscal", "AGT");
+            settings.Environments.Add(zimra);
+            settings.Environments.Add(agt);
             settings.LastEnvironment = "Zimra 27.20";
             return settings;
         }

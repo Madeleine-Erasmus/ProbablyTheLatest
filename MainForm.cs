@@ -16,6 +16,16 @@ namespace ProbablyTheLatest
     {
         private const string AppName = "ProbablyTheLatest";
 
+        /// <summary>The window title with the version the setup package was built as, for example 1.0.12.</summary>
+        private static string Title
+        {
+            get
+            {
+                var version = typeof(MainForm).Assembly.GetName().Version;
+                return AppName + (version == null || version.Major == 0 && version.Minor == 0 ? "" : " " + version.ToString(3));
+            }
+        }
+
         private AppSettings _settings;
         private readonly List<Control> _busyControls = new List<Control>();
         private bool _loading;
@@ -29,7 +39,7 @@ namespace ProbablyTheLatest
 
         public MainForm()
         {
-            Text = AppName;
+            Text = Title;
             Size = new Size(1100, 820);
             MinimumSize = new Size(900, 650);
             StartPosition = FormStartPosition.CenterScreen;
@@ -147,7 +157,7 @@ namespace ProbablyTheLatest
             try
             {
                 SettingsStore.Save(_settings);
-                Text = AppName + "  (saved " + DateTime.Now.ToString("HH:mm:ss") + ")";
+                Text = Title + "  (saved " + DateTime.Now.ToString("HH:mm:ss") + ")";
             }
             catch (Exception ex)
             {
@@ -264,8 +274,7 @@ namespace ProbablyTheLatest
         // ---------------------------------------------------------------- Switch tab
 
         private ComboBox _envCombo;
-        private ComboBox _dbCombo;
-        private PropertyGrid _envGrid;
+        private TableLayoutPanel _details;
         private TableLayoutPanel _status;
 
         private QaEnvironment CurrentEnvironment => _envCombo.SelectedItem as QaEnvironment;
@@ -278,22 +287,13 @@ namespace ProbablyTheLatest
             _envCombo.SelectedIndexChanged += (s, e) => ShowEnvironment();
             _busyControls.Add(_envCombo);
 
-            _dbCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
-            _dbCombo.SelectedIndexChanged += (s, e) =>
-            {
-                if (_loading || CurrentEnvironment == null)
-                    return;
-                CurrentEnvironment.Database = _dbCombo.SelectedItem as string ?? "";
-                _envGrid.Refresh();
-                SaveSettings();
-            };
-            _busyControls.Add(_dbCombo);
-
+            var helpMe = MakeButton("Help me set up an environment", (s, e) => EditEnvironment(null));
+            helpMe.Font = new Font(Font, FontStyle.Bold);
             var top = MakeRow(MakeLabel("Environment"), _envCombo,
-                              MakeButton("New", (s, e) => AddEnvironment(copy: false)),
-                              MakeButton("Copy", (s, e) => AddEnvironment(copy: true)),
+                              MakeButton("Edit", (s, e) => EditEnvironment(CurrentEnvironment)),
+                              MakeButton("Copy", (s, e) => CopyEnvironment()),
                               MakeButton("Delete", (s, e) => DeleteEnvironment()),
-                              MakeLabel("   Database"), _dbCombo);
+                              MakeLabel("   "), helpMe);
 
             var statusBox = new GroupBox { Text = "This PC", Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(8, 4, 8, 4) };
             _status = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
@@ -307,15 +307,18 @@ namespace ProbablyTheLatest
             statusBox.Controls.Add(scButtons);
             statusBox.Controls.Add(_status);
 
-            _envGrid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false, PropertySort = PropertySort.Categorized };
-            _envGrid.PropertyValueChanged += (s, e) =>
-            {
-                var env = CurrentEnvironment;
-                if (env == null)
-                    return;
-                FillEnvironments(env.Name);
-                SaveSettings();
-            };
+            // The selected environment, read only: only what is filled in. Edit opens the step-by-step window.
+            var envBox = new GroupBox { Text = "Environment", Dock = DockStyle.Fill, Padding = new Padding(8, 4, 8, 4) };
+            _details = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
+            _details.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            _details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            var configButtons = MakeRow(MakeLabel("Bridge config"),
+                                        MakeButton("Configure bridge...", async (s, e) => await ConfigureBridge()),
+                                        MakeButton("Save config for this environment", async (s, e) => await SaveBridgeConfig()),
+                                        MakeButton("Open config folder", (s, e) => OpenFolder(_settings.General.ArchConfigFolder), busyAware: false));
+            configButtons.Dock = DockStyle.Bottom;
+            envBox.Controls.Add(_details);
+            envBox.Controls.Add(configButtons);
 
             var switchButton = MakeButton("Switch", async (s, e) => await RunSwitch(dryRun: false));
             switchButton.Font = new Font(Font, FontStyle.Bold);
@@ -324,7 +327,7 @@ namespace ProbablyTheLatest
                                  MakeButton("Refresh builds", async (s, e) => await ScanBuilds(quiet: false)));
             bottom.Dock = DockStyle.Bottom;
 
-            page.Controls.Add(_envGrid);
+            page.Controls.Add(envBox);
             page.Controls.Add(statusBox);
             page.Controls.Add(top);
             page.Controls.Add(bottom);
@@ -350,26 +353,56 @@ namespace ProbablyTheLatest
                 ShowEnvironment();
         }
 
-        private void FillDbCombo()
-        {
-            _loading = true;
-            _dbCombo.Items.Clear();
-            _dbCombo.Items.Add("");
-            foreach (var db in _settings.DbProfiles)
-                _dbCombo.Items.Add(db.Name);
-            var env = CurrentEnvironment;
-            var current = env == null ? null : _settings.FindDb(env.Database);
-            _dbCombo.SelectedItem = current?.Name ?? "";
-            _loading = false;
-        }
-
         private void ShowEnvironment()
         {
             if (_loading)
                 return;
-            _envGrid.SelectedObject = CurrentEnvironment;
-            FillDbCombo();
+            ShowDetails();
             UpdateSummary();
+        }
+
+        /// <summary>The environment's details: only what is filled in, or differs from the usual.</summary>
+        private void ShowDetails()
+        {
+            _details.SuspendLayout();
+            _details.Controls.Clear();
+            var env = CurrentEnvironment;
+            var rows = new List<KeyValuePair<string, string>>();
+            void Add(string label, string text) => rows.Add(new KeyValuePair<string, string>(label, text));
+
+            if (env == null)
+            {
+                Add("", "No environment yet. Click \"Help me set up an environment\".");
+            }
+            else
+            {
+                Add("Build", (env.Product + " " + env.Version).Trim() + (string.IsNullOrWhiteSpace(env.Build) ? ", latest build" : ", build " + env.Build));
+                foreach (var choice in env.Chosen())
+                {
+                    var impl = _settings.FindImplementation(choice.Implementation);
+                    Add(choice.Type, choice.Implementation + (impl == null ? "  (not on the Implementations tab)"
+                                                                  : string.IsNullOrWhiteSpace(impl.ConfigFileName) ? "" : "  (" + impl.ConfigFileName + ")"));
+                }
+                if (!string.IsNullOrWhiteSpace(env.Database))
+                {
+                    var db = _settings.FindDb(env.Database);
+                    Add("Database", env.Database + (db == null ? "  (not saved on the Databases tab)" : "  (" + db.Database + " on " + db.Server + ")") +
+                                    (env.WriteDatabase ? "" : ", not written to Arch.ini"));
+                }
+                Add("Service controller", EnvironmentWizard.Describe(env.StartServiceController));
+                if (env.Reinstall != ReinstallMode.WhenDifferent)
+                    Add("Reinstall", EnvironmentWizard.Describe(env.Reinstall));
+                if (!env.CopyImplementation)
+                    Add("DLLs", "not copied");
+            }
+
+            _details.RowCount = rows.Count;
+            foreach (var row in rows)
+            {
+                _details.Controls.Add(new Label { Text = row.Key, AutoSize = true, Margin = new Padding(0, 3, 16, 3), ForeColor = Color.DimGray });
+                _details.Controls.Add(new Label { Text = row.Value, AutoSize = true, Margin = new Padding(0, 3, 0, 3) });
+            }
+            _details.ResumeLayout();
         }
 
         private void UpdateSummary() => _ = RefreshStatus();
@@ -443,14 +476,110 @@ namespace ProbablyTheLatest
             await RefreshStatus();
         }
 
-        private void AddEnvironment(bool copy)
+        /// <summary>The step-by-step window: a new environment when env is null, otherwise edits it.</summary>
+        private async void EditEnvironment(QaEnvironment env)
+        {
+            bool switchNow;
+            using (var wizard = new EnvironmentWizard(_settings, env))
+            {
+                if (wizard.ShowDialog(this) != DialogResult.OK)
+                    return;
+                if (wizard.NewDatabase != null)
+                    _settings.DbProfiles.Add(wizard.NewDatabase);
+
+                var result = wizard.Result;
+                if (env == null)
+                {
+                    _settings.Environments.Add(result);
+                }
+                else
+                {
+                    if (!AppSettings.Same(env.Name, result.Name))
+                        MoveSavedConfig(env.Name, result.Name);
+                    _settings.Environments[_settings.Environments.IndexOf(env)] = result;
+                }
+                switchNow = wizard.SwitchNow;
+                FillEnvironments(result.Name);
+                SaveSettings();
+                Write((env == null ? "Added " : "Saved ") + result.Name + ".", LogKind.Info);
+            }
+            if (switchNow)
+                await RunSwitch(dryRun: false);
+        }
+
+        private void CopyEnvironment()
         {
             var current = CurrentEnvironment;
-            var env = copy && current != null ? Clone(current) : new QaEnvironment { Product = _settings.Products.FirstOrDefault()?.Name ?? "" };
-            env.Name = UniqueName(copy && current != null ? current.Name + " copy" : "New environment", _settings.Environments.Select(e => e.Name));
+            if (current == null)
+                return;
+            var env = Clone(current);
+            env.Name = UniqueName(current.Name + " copy", _settings.Environments.Select(e => e.Name));
             _settings.Environments.Add(env);
             FillEnvironments(env.Name);
             SaveSettings();
+            EditEnvironment(env);
+        }
+
+        private void MoveSavedConfig(string oldName, string newName)
+        {
+            try
+            {
+                var from = BridgeConfigService.EnvironmentFolder(oldName);
+                var to = BridgeConfigService.EnvironmentFolder(newName);
+                if (Directory.Exists(from) && !Directory.Exists(to))
+                    Directory.Move(from, to);
+            }
+            catch (Exception ex)
+            {
+                Write("Couldn't move the saved bridge config to the new name: " + ex.Message, LogKind.Warning);
+            }
+        }
+
+        /// <summary>The own config files of the environment's implementations.</summary>
+        private List<string> ConfigFilesOf(QaEnvironment env) =>
+            env == null ? new List<string>()
+                : env.Chosen().Select(c => _settings.FindImplementation(c.Implementation)?.ConfigFileName)
+                     .Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        /// <summary>
+        /// Opens TransactionBridge_Configuration.exe from the Arch folder, then offers to keep what was
+        /// configured as this environment's own config files (also copied to the service controller).
+        /// </summary>
+        private async Task ConfigureBridge()
+        {
+            var env = CurrentEnvironment;
+            var opened = false;
+            await RunBusy("Configure bridge", log =>
+            {
+                BridgeConfigService.RunConfigurator(_settings.General, log);
+                opened = true;
+            });
+            var files = ConfigFilesOf(env);
+            if (!opened || env == null || files.Count == 0)
+                return;
+            if (MessageBox.Show(this, "Keep this config as " + env.Name + "'s?\r\n\r\n" + string.Join("\r\n", files) +
+                                      "\r\n\r\nIt is copied to the service controller now and put back every time you switch to " + env.Name + ".",
+                                AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                await SaveBridgeConfig();
+        }
+
+        private async Task SaveBridgeConfig()
+        {
+            var env = CurrentEnvironment;
+            if (env == null)
+                return;
+            var files = ConfigFilesOf(env);
+            if (files.Count == 0)
+            {
+                Write(env.Name + "'s implementations have no config files of their own.", LogKind.Info);
+                return;
+            }
+            await RunBusy("Save bridge config", log =>
+            {
+                var saved = BridgeConfigService.SaveForEnvironment(env.Name, files, _settings.General, log);
+                if (saved > 0)
+                    log.Ok("Saved " + saved + " config file(s) for " + env.Name + " in " + BridgeConfigService.EnvironmentFolder(env.Name) + ".");
+            });
         }
 
         private void DeleteEnvironment()
@@ -557,7 +686,7 @@ namespace ProbablyTheLatest
             env.Product = product.Name;
             env.Version = build.Version;
             env.Build = build.Build;
-            _envGrid.Refresh();
+            ShowDetails();
             SaveSettings();
             Write(env.Name + " now uses " + product.Name + " " + build.Build + ".", LogKind.Info);
         }
@@ -743,10 +872,19 @@ namespace ProbablyTheLatest
                     added++;
                     continue;
                 }
+                var filled = false;
+                if (string.IsNullOrWhiteSpace(existing.Types) && !string.IsNullOrWhiteSpace(impl.Types)) { existing.Types = impl.Types; filled = true; }
+                if (string.IsNullOrWhiteSpace(existing.ConfigName) && !string.IsNullOrWhiteSpace(impl.ConfigName)) { existing.ConfigName = impl.ConfigName; filled = true; }
+                if (string.IsNullOrWhiteSpace(existing.ConfigFileName) && !string.IsNullOrWhiteSpace(impl.ConfigFileName)) { existing.ConfigFileName = impl.ConfigFileName; filled = true; }
+
                 var lines = Implementation.Patterns(existing.Files).ToList();
                 var missing = Implementation.Patterns(impl.Files).Where(f => !lines.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
                 if (missing.Count == 0)
+                {
+                    if (filled)
+                        updated++;
                     continue;
+                }
                 existing.Files = (existing.Files ?? "").TrimEnd() + Environment.NewLine + string.Join(Environment.NewLine, missing);
                 updated++;
                 Write(impl.Name + ": added " + string.Join(", ", missing), LogKind.Info);
@@ -754,7 +892,7 @@ namespace ProbablyTheLatest
             _settings.Implementations.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
             ((Action<Implementation>)_implList.Tag)(null);
             SaveSettings();
-            Write("From " + path + ": " + imported.Count + " implementations, " + added + " new, " + updated + " with extra files.", LogKind.Success);
+            Write("From " + path + ": " + imported.Count + " implementations, " + added + " new, " + updated + " updated.", LogKind.Success);
         }
 
         private void OpenImplementationsFile()
@@ -813,7 +951,7 @@ namespace ProbablyTheLatest
         {
             var page = new TabPage("Databases") { Padding = new Padding(8) };
             ListBox list = null;
-            list = MakeListEditor(page, _settings.DbProfiles, () => new DbProfile(), d => d.Name, (d, n) => d.Name = n, FillDbCombo,
+            list = MakeListEditor(page, _settings.DbProfiles, () => new DbProfile(), d => d.Name, (d, n) => d.Name = n, ShowDetails,
                                   MakeButton("Test connection", async (s, e) => await TestDb(list.SelectedItem as DbProfile)));
             page.Controls.Add(new Label
             {
@@ -828,22 +966,7 @@ namespace ProbablyTheLatest
             if (db == null)
                 return;
             await RunBusy("Test connection", log =>
-            {
-                var builder = new System.Data.SqlClient.SqlConnectionStringBuilder
-                {
-                    DataSource = db.Server, InitialCatalog = db.Database, IntegratedSecurity = db.IntegratedSecurity, ConnectTimeout = 10,
-                };
-                if (!db.IntegratedSecurity)
-                {
-                    builder.UserID = db.User;
-                    builder.Password = db.Password;
-                }
-                using (var connection = new System.Data.SqlClient.SqlConnection(builder.ConnectionString))
-                {
-                    connection.Open();
-                    log.Ok("Connected to " + db.Database + " on " + db.Server + " (SQL Server " + connection.ServerVersion + ").");
-                }
-            });
+                log.Ok("Connected to " + db.Database + " on " + db.Server + " (SQL Server " + DbTest.Connect(db) + ")."));
         }
 
         // ---------------------------------------------------------------- Options tab

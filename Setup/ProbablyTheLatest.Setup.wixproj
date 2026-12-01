@@ -1,0 +1,14 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    Builds ProbablyTheLatest.msi from the app's Release output. GitHub builds it on every push
+    (.github/workflows/build.yml). Locally: build the app in Release first, then
+      dotnet build Setup\ProbablyTheLatest.Setup.wixproj -c Release
+  -->
+  <PropertyGroup>
+    <OutputName>ProbablyTheLatest</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <AppDir Condition="'$(AppDir)' == ''">$(MSBuildThisFileDirectory)..\bin\Release\net48\</AppDir>
+    <DefineConstants>ProductVersion=$(ProductVersion);AppDir=$(AppDir)</DefineConstants>
+  </PropertyGroup>
+</Project>

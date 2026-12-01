@@ -132,6 +132,15 @@ namespace ProbablyTheLatest.Settings
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
         public string ImplementationLibraryFolder { get; set; } = Path.Combine(SettingsStore.DataFolder, "Implementations");
 
+        [Category("4. Implementations"), DisplayName("Bridge common files"),
+         Description("Copied with every implementation, like the hidden common feature of the Bridge installer. " +
+                     "Includes TransactionBridge_Configuration.exe, which edits the implementations' config files."),
+         Editor(typeof(MultilineStringEditor), typeof(UITypeEditor))]
+        public string BridgeCommonFiles { get; set; } = DefaultCommonFiles;
+
+        public const string DefaultCommonFiles =
+            "TransactionBridge_Common.dll\r\nTransactionBridge_Configuration.exe\r\nzxing.dll\r\nAMHClientDNF.dll\r\nBouncyCastle.Crypto.dll";
+
         public IEnumerable<string> ArchProcesses() => SplitList(ArchProcessNames);
         public IEnumerable<string> ServiceControllerProcesses() => SplitList(ServiceControllerProcessNames);
 
@@ -219,13 +228,37 @@ namespace ProbablyTheLatest.Settings
         [Category("2. Files"), DisplayName("Copy to service controller")]
         public bool CopyToServiceController { get; set; } = true;
 
-        [Category("3. Bridge config"), DisplayName("Implementation type"), TypeConverter(typeof(ImplementationTypeConverter)),
-         Description("Which <...Implementation> setting in TransactionBridgeConfig.xml to set: Fiscal, EFT, Loyalty and so on.")]
-        public string BridgeImplementationType { get; set; } = "Fiscal";
+        [Category("3. Bridge config"), DisplayName("Types"), TypeConverter(typeof(ImplementationTypeConverter)),
+         Description("What it does for Arch: Fiscal, EFT, Airtime, Loyalty and so on. Several are separated by commas, " +
+                     "for example \"Airtime, BillPayment\". An environment picks one implementation per type.")]
+        public string Types { get; set; } = "";
 
-        [Category("3. Bridge config"), DisplayName("Set implementation to"),
-         Description("Written to that setting for Arch and the service controller. Empty leaves TransactionBridgeConfig.xml alone.")]
-        public string BridgeImplementationValue { get; set; } = "";
+        [Category("3. Bridge config"), DisplayName("Name in TransactionBridgeConfig.xml"),
+         Description("Written into <TypeImplementation> for each type it is chosen for. Usually the same as the name; " +
+                     "MMVas is Vas and OTT is OTTMobile.")]
+        public string ConfigName { get; set; } = "";
+
+        [Category("3. Bridge config"), DisplayName("Own config file"),
+         Description("The implementation's settings file in the bridge config folder, for example TransactionBridge_ZimraConfig.xml. " +
+                     "Edited with TransactionBridge_Configuration.exe. Empty when it has none.")]
+        public string ConfigFileName { get; set; } = "";
+
+        /// <summary>From older versions, which had one type per implementation. Read once and moved to Types.</summary>
+        [Browsable(false)]
+        public string BridgeImplementationType { get; set; }
+
+        [Browsable(false)]
+        public string BridgeImplementationValue { get; set; }
+
+        public bool ShouldSerializeBridgeImplementationType() => false;
+        public bool ShouldSerializeBridgeImplementationValue() => false;
+
+        public IEnumerable<string> TypeList() => GeneralSettings.SplitList(Types);
+
+        public bool HasType(string type) => TypeList().Any(t => AppSettings.Same(t, type));
+
+        /// <summary>The value for TransactionBridgeConfig.xml.</summary>
+        public string BridgeValue => string.IsNullOrWhiteSpace(ConfigName) ? Name : ConfigName.Trim();
 
         public bool UsesBridgeFiles => (SourceFolder ?? "").IndexOf("{bridgefiles}", StringComparison.OrdinalIgnoreCase) >= 0;
 
@@ -307,8 +340,32 @@ namespace ProbablyTheLatest.Settings
          TypeConverter(typeof(BuildNameConverter))]
         public string Build { get; set; } = "";
 
-        [Category("1. Environment"), TypeConverter(typeof(ImplementationNameConverter))]
-        public string Implementation { get; set; } = "";
+        /// <summary>One implementation per type, for example Fiscal = Zimra and EFT = Adyen.</summary>
+        [Browsable(false)]
+        [XmlArray("Bridge"), XmlArrayItem("Use")]
+        public List<ImplementationChoice> Bridge { get; set; } = new List<ImplementationChoice>();
+
+        /// <summary>From older versions, which had one implementation per environment. Moved to Bridge on load.</summary>
+        [Browsable(false)]
+        public string Implementation { get; set; }
+
+        public bool ShouldSerializeImplementation() => false;
+
+        public string Get(string type) => Bridge.FirstOrDefault(c => AppSettings.Same(c.Type, type))?.Implementation ?? "";
+
+        public void Set(string type, string implementation)
+        {
+            Bridge.RemoveAll(c => AppSettings.Same(c.Type, type));
+            if (!string.IsNullOrWhiteSpace(implementation))
+                Bridge.Add(new ImplementationChoice { Type = type, Implementation = implementation.Trim() });
+        }
+
+        /// <summary>The chosen implementations in the order of BridgeConfigService.ImplementationTypes.</summary>
+        public IEnumerable<ImplementationChoice> Chosen() =>
+            Bridge.Where(c => !string.IsNullOrWhiteSpace(c.Implementation))
+                  .OrderBy(c => Array.FindIndex(Services.BridgeConfigService.ImplementationTypes, t => AppSettings.Same(t, c.Type)) is int i && i >= 0 ? i : 99);
+
+        public string DescribeBridge() => string.Join(", ", Chosen().Select(c => c.Type + " " + c.Implementation));
 
         [Category("1. Environment"), TypeConverter(typeof(DbNameConverter)),
          Description("Remembered for this environment. Written into Arch.ini on every switch.")]
@@ -329,6 +386,12 @@ namespace ProbablyTheLatest.Settings
         public ServiceControllerStart StartServiceController { get; set; } = ServiceControllerStart.Console;
 
         public override string ToString() => Name;
+    }
+
+    public class ImplementationChoice
+    {
+        [XmlAttribute] public string Type { get; set; } = "";
+        [XmlAttribute] public string Implementation { get; set; } = "";
     }
 
     /// <summary>One file the tool copied over, with where the original went, so it can be put back.</summary>

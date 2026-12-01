@@ -60,17 +60,59 @@ namespace ProbablyTheLatest.Settings
 
                 foreach (var implementation in defaults)
                 {
-                    if (list.Any(i => AppSettings.Same(i.Name, implementation.Name)))
-                        continue;
-                    list.Add(implementation);
-                    added++;
+                    var mine = list.FirstOrDefault(i => AppSettings.Same(i.Name, implementation.Name));
+                    if (mine == null)
+                    {
+                        list.Add(implementation);
+                        added++;
+                    }
+                    else if (FillBridgeDetails(mine, implementation))
+                    {
+                        added++;
+                    }
                 }
             }
+            foreach (var implementation in list)
+                if (FillBridgeDetails(implementation, null))
+                    added++;
 
             list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
             if (added > 0)
                 Save(general, list);
             return list;
+        }
+
+        /// <summary>
+        /// Fills the types, config name and config file of an implementation saved by an older version
+        /// (which had one BridgeImplementationType) from that, or from the shipped default. Never overwrites.
+        /// </summary>
+        private static bool FillBridgeDetails(Implementation mine, Implementation defaults)
+        {
+            var changed = false;
+            if (string.IsNullOrWhiteSpace(mine.Types))
+            {
+                var types = !string.IsNullOrWhiteSpace(mine.BridgeImplementationValue) ? mine.BridgeImplementationType : defaults?.Types;
+                if (!string.IsNullOrWhiteSpace(types))
+                {
+                    mine.Types = types;
+                    changed = true;
+                }
+            }
+            if (string.IsNullOrWhiteSpace(mine.ConfigName))
+            {
+                var name = !string.IsNullOrWhiteSpace(mine.BridgeImplementationValue) ? mine.BridgeImplementationValue : defaults?.ConfigName;
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    mine.ConfigName = name;
+                    changed = true;
+                }
+            }
+            if (string.IsNullOrWhiteSpace(mine.ConfigFileName) && !string.IsNullOrWhiteSpace(defaults?.ConfigFileName))
+            {
+                mine.ConfigFileName = defaults.ConfigFileName;
+                changed = true;
+            }
+            return changed;
         }
 
         public static void Save(GeneralSettings general, List<Implementation> list) => Write(PathFor(general), list);

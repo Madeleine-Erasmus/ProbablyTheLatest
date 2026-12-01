@@ -10,8 +10,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>ABSA</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Adyen</Name>
@@ -25,8 +26,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>Adyen</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>AfricanResonance</Name>
@@ -37,8 +39,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>AfricanResonance</ConfigName>
+    <ConfigFileName>TransactionBridge_AfricanResonanceConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>AGT</Name>
@@ -52,8 +55,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType>Fiscal</BridgeImplementationType>
-    <BridgeImplementationValue>AGT</BridgeImplementationValue>
+    <Types>Fiscal</Types>
+    <ConfigName>AGT</ConfigName>
+    <ConfigFileName>TransactionBridge_AGTConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>AirtimeCity</Name>
@@ -65,8 +69,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>BillPayment</Types>
+    <ConfigName>AirtimeCity</ConfigName>
+    <ConfigFileName>TransactionBridge_AirtimeCity_Config.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Alhamrani</Name>
@@ -81,8 +86,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>Alhamrani</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Altech</Name>
@@ -93,8 +99,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>Altech</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>AnkerPay</Name>
@@ -106,8 +113,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Voucher</Types>
+    <ConfigName>AnkerPay</ConfigName>
+    <ConfigFileName>TransactionBridge_AnkerPay.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>ArchCRM</Name>
@@ -122,8 +130,9 @@ Newtonsoft.Json.dll&#xD;
 HtmlAgilityPack.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Loyalty</Types>
+    <ConfigName>ArchCRM</ConfigName>
+    <ConfigFileName>TransactionBridge_ArchCRMConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>ArchEnterprise</Name>
@@ -134,8 +143,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Voucher</Types>
+    <ConfigName>ArchEnterprise</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>ArchEStorePayment</Name>
@@ -148,8 +158,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>PaymentConfirmation</Types>
+    <ConfigName>ArchEStorePayment</ConfigName>
+    <ConfigFileName>TransactionBridge_ArchEStorePayment_Config.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>ArchLoyalty</Name>
@@ -160,8 +171,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Loyalty</Types>
+    <ConfigName>ArchLoyalty</ConfigName>
+    <ConfigFileName>TransactionBridge_Arch.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>BluLabel</Name>
@@ -176,8 +188,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Airtime</Types>
+    <ConfigName>BluLabel</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Capillary</Name>
@@ -188,8 +201,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Loyalty</Types>
+    <ConfigName>Capillary</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>CashGuard</Name>
@@ -205,8 +219,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>CashHandler</Types>
+    <ConfigName>CashGuard</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Concorde</Name>
@@ -217,8 +232,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>Concorde</ConfigName>
+    <ConfigFileName>TransactionBridge_ConcordeConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>DataSmart</Name>
@@ -229,8 +245,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Debtor</Types>
+    <ConfigName>DataSmart</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Devices</Name>
@@ -241,8 +258,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types></Types>
+    <ConfigName>Devices</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>EasyPay</Name>
@@ -253,8 +271,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT, Airtime, Pension</Types>
+    <ConfigName>EasyPay</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>EFTCorp</Name>
@@ -265,8 +284,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>EFTCorp</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>ESocketPOS</Name>
@@ -277,8 +297,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>ESocketPOS</ConfigName>
+    <ConfigFileName>TransactionBridge_ESocketPOSConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Finclude</Name>
@@ -292,8 +313,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Airtime</Types>
+    <ConfigName>Finclude</ConfigName>
+    <ConfigFileName>TransactionBridge_Finclude_Config.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>FincludeDynamic</Name>
@@ -307,8 +329,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Airtime, BillPayment, Voucher</Types>
+    <ConfigName>FincludeDynamic</ConfigName>
+    <ConfigFileName>TransactionBridge_FincludeDynamicConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>FNB</Name>
@@ -319,8 +342,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>FNB</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Fuel</Name>
@@ -333,8 +357,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Fuel</Types>
+    <ConfigName>Fuel</ConfigName>
+    <ConfigFileName>TransactionBridge_FuelConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>GloCell</Name>
@@ -346,8 +371,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Airtime</Types>
+    <ConfigName>GloCell</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Hilton</Name>
@@ -358,8 +384,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Voucher, Loyalty</Types>
+    <ConfigName>Hilton</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Ideal</Name>
@@ -373,8 +400,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Airtime, BillPayment</Types>
+    <ConfigName>Ideal</ConfigName>
+    <ConfigFileName>TransactionBridge_Ideal_Config.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Infinity</Name>
@@ -388,8 +416,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Loyalty</Types>
+    <ConfigName>Infinity</ConfigName>
+    <ConfigFileName>TransactionBridge_InfinityConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Innervation</Name>
@@ -400,8 +429,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT, BillPayment</Types>
+    <ConfigName>Innervation</ConfigName>
+    <ConfigFileName>TransactionBridge_InnervationConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>KaapAgri</Name>
@@ -413,8 +443,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Debtor</Types>
+    <ConfigName>KaapAgri</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Kineto</Name>
@@ -426,8 +457,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Airtime</Types>
+    <ConfigName>Kineto</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Linkly</Name>
@@ -442,8 +474,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>Linkly</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>LoyaltyBox</Name>
@@ -454,8 +487,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Loyalty</Types>
+    <ConfigName>LoyaltyBox</ConfigName>
+    <ConfigFileName>TransactionBridge_LoyaltyBoxConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Mobilitrix</Name>
@@ -466,8 +500,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Loyalty</Types>
+    <ConfigName>Mobilitrix</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>MobiPay</Name>
@@ -479,8 +514,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Airtime, BillPayment</Types>
+    <ConfigName>MobiPay</ConfigName>
+    <ConfigFileName>TransactionBridge_MobiPay_Config.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>MRA</Name>
@@ -503,8 +539,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType>Fiscal</BridgeImplementationType>
-    <BridgeImplementationValue>MRA</BridgeImplementationValue>
+    <Types>Fiscal</Types>
+    <ConfigName>MRA</ConfigName>
+    <ConfigFileName>TransactionBridge_MRAConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Nedbank</Name>
@@ -516,8 +553,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>Nedbank</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Nomad</Name>
@@ -532,8 +570,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>Nomad</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>OneOne</Name>
@@ -544,8 +583,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Loyalty</Types>
+    <ConfigName>OneOne</ConfigName>
+    <ConfigFileName>TransactionBridge_OneOneConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>RevMax</Name>
@@ -569,8 +609,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType>Fiscal</BridgeImplementationType>
-    <BridgeImplementationValue>RevMax</BridgeImplementationValue>
+    <Types>ESD</Types>
+    <ConfigName>RevMax</ConfigName>
+    <ConfigFileName>TransactionBridge_RevMax.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>RSL</Name>
@@ -584,8 +625,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Fiscal</Types>
+    <ConfigName>RSL</ConfigName>
+    <ConfigFileName>TransactionBridge_RSLConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>SafePay</Name>
@@ -598,8 +640,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>CashHandler</Types>
+    <ConfigName>SafePay</ConfigName>
+    <ConfigFileName>TransactionBridge_SafePayConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Sandulela</Name>
@@ -610,8 +653,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Electricity</Types>
+    <ConfigName>Sandulela</ConfigName>
+    <ConfigFileName>TransactionBridge_SandulelaConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>SnackPay</Name>
@@ -625,8 +669,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Voucher</Types>
+    <ConfigName>SnackPay</ConfigName>
+    <ConfigFileName>TransactionBridge_SnackPay.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>SnappiStore</Name>
@@ -639,8 +684,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>PaymentConfirmation</Types>
+    <ConfigName>SnappiStore</ConfigName>
+    <ConfigFileName>TransactionBridge_SnappiStore_Config.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Stowe</Name>
@@ -653,8 +699,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Fuel</Types>
+    <ConfigName>Stowe</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Syntell</Name>
@@ -665,8 +712,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Electricity</Types>
+    <ConfigName>Syntell</ConfigName>
+    <ConfigFileName>TransactionBridge_SyntellConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>TransactionJunction</Name>
@@ -677,8 +725,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>EFT</Types>
+    <ConfigName>TransactionJunction</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>TYME</Name>
@@ -689,8 +738,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Voucher</Types>
+    <ConfigName>Tyme</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Vas</Name>
@@ -704,8 +754,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>BillPayment, Electricity</Types>
+    <ConfigName>Vas</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>VirtualPayments</Name>
@@ -719,8 +770,9 @@ BouncyCastle.Crypto.dll&#xD;
 Newtonsoft.Json.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Voucher</Types>
+    <ConfigName>VirtualPayments</ConfigName>
+    <ConfigFileName>TransactionBridge_VirtualPaymentsConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>VoucherCloud</Name>
@@ -731,8 +783,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Voucher</Types>
+    <ConfigName>VoucherCloud</ConfigName>
+    <ConfigFileName>TransactionBridge_VoucherCloudConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>VPS</Name>
@@ -743,8 +796,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Airtime, BillPayment</Types>
+    <ConfigName>VPS</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>WiGroup</Name>
@@ -760,8 +814,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>Voucher, Loyalty</Types>
+    <ConfigName>WiGroup</ConfigName>
+    <ConfigFileName></ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>YoyoGroup</Name>
@@ -775,8 +830,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType></BridgeImplementationType>
-    <BridgeImplementationValue></BridgeImplementationValue>
+    <Types>BillPayment, Voucher</Types>
+    <ConfigName>Yoyo</ConfigName>
+    <ConfigFileName>TransactionBridge_YoyoConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Zatca</Name>
@@ -800,8 +856,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType>Fiscal</BridgeImplementationType>
-    <BridgeImplementationValue>Zatca</BridgeImplementationValue>
+    <Types>Fiscal</Types>
+    <ConfigName>Zatca</ConfigName>
+    <ConfigFileName>TransactionBridge_ZatcaConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>Zimra</Name>
@@ -815,8 +872,9 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType>Fiscal</BridgeImplementationType>
-    <BridgeImplementationValue>Zimra</BridgeImplementationValue>
+    <Types>Fiscal</Types>
+    <ConfigName>Zimra</ConfigName>
+    <ConfigFileName>TransactionBridge_ZimraConfig.xml</ConfigFileName>
   </Implementation>
   <Implementation>
     <Name>ZRA</Name>
@@ -830,7 +888,8 @@ AMHClientDNF.dll&#xD;
 BouncyCastle.Crypto.dll</Files>
     <CopyToArch>true</CopyToArch>
     <CopyToServiceController>true</CopyToServiceController>
-    <BridgeImplementationType>Fiscal</BridgeImplementationType>
-    <BridgeImplementationValue>ZRA</BridgeImplementationValue>
+    <Types>Fiscal</Types>
+    <ConfigName>ZRA</ConfigName>
+    <ConfigFileName>TransactionBridge_ZRAConfig.xml</ConfigFileName>
   </Implementation>
 </Implementations>
