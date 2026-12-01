@@ -80,9 +80,12 @@ namespace ProbablyTheLatest.Settings
         public string ServiceControllerProductName { get; set; } = "ArchG1 Service*Controller*";
 
         [Category("2. Service controller"), DisplayName("Service controller install folder"),
-         Description("Implementation DLLs for the service controller are copied here. Leave empty to use the folder the installer used."),
+         Description("Implementation DLLs for the service controller are copied here, and its program is started from here. " +
+                     "When this folder doesn't exist, the folder the installer or the Windows service uses is taken."),
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
-        public string ServiceControllerInstallFolder { get; set; } = "";
+        public string ServiceControllerInstallFolder { get; set; } = DefaultServiceControllerInstallFolder;
+
+        public const string DefaultServiceControllerInstallFolder = @"C:\Program Files (x86)\Spinnaker Software\ArchG1 Service Controller\";
 
         [Category("2. Service controller"), DisplayName("Service controller bridge config folder"),
          Editor(typeof(FolderNameEditor), typeof(UITypeEditor))]
@@ -94,7 +97,8 @@ namespace ProbablyTheLatest.Settings
         public string ServiceName { get; set; } = "";
 
         [Category("2. Service controller"), DisplayName("Service controller exe"),
-         Description("Full path of the program started in console mode. Leave empty to use the Windows service's program.")]
+         Description("Full path of the program started in console mode. Leave empty to use the Windows service's program, " +
+                     "or the service controller exe in its install folder.")]
         public string ServiceControllerExe { get; set; } = "";
 
         [Category("2. Service controller"), DisplayName("Console mode arguments"),

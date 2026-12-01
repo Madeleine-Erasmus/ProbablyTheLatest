@@ -35,8 +35,8 @@ namespace ProbablyTheLatest.Services
         {
             var info = new ServiceControllerInfo
             {
-                Folder = !string.IsNullOrWhiteSpace(general.ServiceControllerInstallFolder)
-                    ? general.ServiceControllerInstallFolder
+                Folder = !string.IsNullOrWhiteSpace(general.ServiceControllerInstallFolder) && Directory.Exists(general.ServiceControllerInstallFolder.Trim())
+                    ? general.ServiceControllerInstallFolder.Trim()
                     : MsiService.InstallFolder(general.ServiceControllerProductName),
             };
 
@@ -95,6 +95,15 @@ namespace ProbablyTheLatest.Services
                 general.KnownServiceControllerFolder = info.Folder;
             else if (!string.IsNullOrWhiteSpace(general.KnownServiceControllerFolder) && Directory.Exists(general.KnownServiceControllerFolder))
                 info.Folder = general.KnownServiceControllerFolder;
+            // No service program known: the service controller exe in its folder (ArchG1UIServiceController.exe).
+            if (info.ExePath.Length == 0 && info.Folder.Length > 0 && Directory.Exists(info.Folder))
+            {
+                info.ExePath = general.ServiceControllerProcesses().Select(n => Path.Combine(info.Folder, Path.GetFileNameWithoutExtension(n) + ".exe"))
+                                   .FirstOrDefault(File.Exists)
+                               ?? Directory.GetFiles(info.Folder, "*Service*Controller*.exe").OrderBy(f => f.Length).FirstOrDefault()
+                               ?? "";
+            }
+
             return info;
         }
 

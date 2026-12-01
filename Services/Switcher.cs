@@ -247,7 +247,6 @@ namespace ProbablyTheLatest.Services
 
         /// <summary>The service controller install folder from Options, or found from the installer and its Windows service.</summary>
         public static string ServiceControllerFolder(GeneralSettings general) =>
-            !string.IsNullOrWhiteSpace(general.ServiceControllerInstallFolder) ? general.ServiceControllerInstallFolder
-                : ProcessControl.FindServiceController(general).Folder ?? "";
+            ProcessControl.FindServiceController(general).Folder ?? "";
     }
 }

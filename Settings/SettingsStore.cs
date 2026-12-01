@@ -57,6 +57,8 @@ namespace ProbablyTheLatest.Settings
             // Saved before there was a default Arch install folder.
             if (string.IsNullOrWhiteSpace(settings.General.ArchInstallFolder))
                 settings.General.ArchInstallFolder = GeneralSettings.DefaultArchInstallFolder;
+            if (string.IsNullOrWhiteSpace(settings.General.ServiceControllerInstallFolder))
+                settings.General.ServiceControllerInstallFolder = GeneralSettings.DefaultServiceControllerInstallFolder;
             if (settings.General.ServiceControllerExe == "ArchG1UIServiceController.exe")
                 settings.General.ServiceControllerExe = "";
         }
