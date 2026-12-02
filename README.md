@@ -30,6 +30,13 @@ Bridge implementations (one per type), database (a saved one or a new one, with 
 switching, and a check before saving. **Edit** opens the same window filled in. The Switch tab itself only shows the
 details that are filled in.
 
+## Sharing an environment
+
+**Export...** on the Switch tab writes the environment to one `.ptlenv` file: its build, apps, Bridge implementations,
+TransactionBridge source, switch options, its database (server, database, login, branch and workstation, but not the SQL
+password) and its saved config files. **Import...** opens that file in the setup window: give it any name, type the SQL
+password if it uses SQL login, and Save. Its config files are then saved for the new environment on this PC.
+
 ## Bridge config files
 
 **Configure bridge...** opens `TransactionBridge_Configuration.exe` from the Arch folder (it is one of the Bridge common

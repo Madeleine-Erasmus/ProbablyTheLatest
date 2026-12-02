@@ -319,6 +319,8 @@ namespace ProbablyTheLatest
                               MakeButton("Edit", (s, e) => EditEnvironment(CurrentEnvironment)),
                               MakeButton("Copy", (s, e) => CopyEnvironment()),
                               MakeButton("Delete", (s, e) => DeleteEnvironment()),
+                              MakeButton("Export...", (s, e) => ExportEnvironment()),
+                              MakeButton("Import...", (s, e) => ImportEnvironment()),
                               MakeLabel("   "), helpMe);
 
             // The selected environment, read only: only what is filled in. Edit opens the step-by-step window.
@@ -494,10 +496,75 @@ namespace ProbablyTheLatest
         }
 
         /// <summary>The step-by-step window: a new environment when env is null, otherwise edits it.</summary>
-        private async void EditEnvironment(QaEnvironment env)
+        private void EditEnvironment(QaEnvironment env) => RunWizard(env, new EnvironmentWizard(_settings, env));
+
+        /// <summary>Writes the current environment, its database (without the password) and its config files to one file.</summary>
+        private void ExportEnvironment()
+        {
+            var env = CurrentEnvironment;
+            if (env == null)
+                return;
+            var safeName = string.Concat(env.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+            using (var dialog = new SaveFileDialog { Title = "Export " + env.Name, Filter = EnvironmentTransfer.Filter, FileName = safeName + EnvironmentTransfer.Extension })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+                try
+                {
+                    var files = EnvironmentTransfer.Export(env, _settings, dialog.FileName);
+                    Write("Exported " + env.Name + " with " + files + " config file(s) to " + dialog.FileName +
+                          (ConfigFilesOf(env).Count > files ? ". Some of its config files aren't saved for it yet: save them first (Edit, step 2) and export again." : "."),
+                          ConfigFilesOf(env).Count > files ? LogKind.Warning : LogKind.Success);
+                }
+                catch (Exception ex)
+                {
+                    Write("Couldn't export " + env.Name + ": " + ex.Message, LogKind.Error);
+                }
+            }
+        }
+
+        /// <summary>Opens an export file in the setup window, to save it as a new environment under any name.</summary>
+        private void ImportEnvironment()
+        {
+            using (var dialog = new OpenFileDialog { Title = "Import an environment", Filter = EnvironmentTransfer.Filter })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+                EnvironmentExport export;
+                Dictionary<string, string> files;
+                try
+                {
+                    export = EnvironmentTransfer.Import(dialog.FileName, out files);
+                }
+                catch (Exception ex)
+                {
+                    Write("Couldn't import " + dialog.FileName + ": " + (ex.InnerException?.Message ?? ex.Message), LogKind.Error);
+                    return;
+                }
+                var imported = export.Environment;
+                if (_settings.FindEnvironment(imported.Name) != null)
+                    imported.Name = UniqueName(imported.Name, _settings.Environments.Select(e => e.Name));
+                // A database already saved under the same name is used as it is.
+                var existingDb = export.Database == null ? null : _settings.FindDb(export.Database.Name);
+                if (export.Database != null && existingDb == null)
+                    imported.Database = export.Database.Name;
+                try
+                {
+                    RunWizard(null, EnvironmentWizard.ForImport(_settings, imported, export.Database, files));
+                }
+                finally
+                {
+                    var temp = files.Values.Select(Path.GetDirectoryName).FirstOrDefault();
+                    if (temp != null)
+                        try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
+                }
+            }
+        }
+
+        private async void RunWizard(QaEnvironment env, EnvironmentWizard created)
         {
             bool switchNow;
-            using (var wizard = new EnvironmentWizard(_settings, env))
+            using (var wizard = created)
             {
                 if (wizard.ShowDialog(this) != DialogResult.OK)
                     return;

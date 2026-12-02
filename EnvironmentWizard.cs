@@ -82,13 +82,25 @@ namespace ProbablyTheLatest
 
         public bool SwitchNow { get; private set; }
 
-        public EnvironmentWizard(AppSettings settings, QaEnvironment existing)
+        /// <summary>An imported environment, saved as a new one: filled in from the export file, under any name.</summary>
+        private readonly QaEnvironment _template;
+
+        public EnvironmentWizard(AppSettings settings, QaEnvironment existing) : this(settings, existing, null, null, null)
+        {
+        }
+
+        /// <summary>Saves an imported environment as a new one, with its database and config files.</summary>
+        public static EnvironmentWizard ForImport(AppSettings settings, QaEnvironment imported, DbProfile database, Dictionary<string, string> configFiles) =>
+            new EnvironmentWizard(settings, null, imported, database, configFiles);
+
+        private EnvironmentWizard(AppSettings settings, QaEnvironment existing, QaEnvironment template, DbProfile importedDb, Dictionary<string, string> configFiles)
         {
             _settings = settings;
             _original = existing;
+            _template = template;
             _editing = existing != null;
 
-            Text = _editing ? "Edit " + existing.Name : "Set up a new environment";
+            Text = _editing ? "Edit " + existing.Name : template != null ? "Import " + template.Name : "Set up a new environment";
             Size = new Size(820, 860);
             MinimumSize = new Size(700, 500);
             StartPosition = FormStartPosition.CenterParent;
@@ -102,7 +114,10 @@ namespace ProbablyTheLatest
             body.Controls.Add(new Label
             {
                 AutoSize = true, MaximumSize = new Size(740, 0), ForeColor = Color.DimGray, Margin = new Padding(3, 0, 3, 10),
-                Text = _editing
+                Text = _template != null
+                    ? "Imported from an export file. Give it the name you want, check each step and click Save. Its config files are copied to this PC when you save." +
+                      (importedDb != null && !importedDb.IntegratedSecurity && settings.FindDb(importedDb.Name) == null ? " Type the SQL password in step 3: it isn't in the export file." : "")
+                    : _editing
                     ? "Change what you need and click Save. Every step is open because the environment is already set up."
                     : "Fill in each step and click Next step. You can go back to any open step to change it.",
             });
@@ -114,8 +129,17 @@ namespace ProbablyTheLatest
             body.Controls.Add(Step("5. Check and save", BuildStep5(), last: true));
             Controls.Add(body);
 
-            LoadFrom(existing ?? new QaEnvironment { Product = settings.Products.FirstOrDefault()?.Name ?? "" });
-            Open(_editing ? _steps.Count - 1 : 0);
+            LoadFrom(existing ?? template ?? new QaEnvironment { Product = settings.Products.FirstOrDefault()?.Name ?? "" });
+            if (template != null)
+            {
+                _name.Text = template.Name;
+                if (importedDb != null && settings.FindDb(importedDb.Name) == null)
+                    FillNewDatabase(importedDb);
+                foreach (var pair in configFiles ?? new Dictionary<string, string>())
+                    PendingConfigFiles[pair.Key] = pair.Value;
+                ShowConfigFiles();
+            }
+            Open(_editing || template != null ? _steps.Count - 1 : 0);
             Shown += async (s, e) => await LoadBridgeSources();
         }
 
@@ -550,6 +574,20 @@ namespace ProbablyTheLatest
                 _dbNameTouched = true;
         }
 
+        /// <summary>An imported database that isn't saved on this PC yet: shown as a new one in step 3.</summary>
+        private void FillNewDatabase(DbProfile db)
+        {
+            _addNew.Checked = true;
+            _server.Text = db.Server;
+            _database.Text = db.Database;
+            _windowsLogin.Checked = db.IntegratedSecurity;
+            _user.Text = db.User;
+            _branch.Value = Math.Max(_branch.Minimum, Math.Min(_branch.Maximum, db.BranchNumber));
+            _workstation.Value = Math.Max(_workstation.Minimum, Math.Min(_workstation.Maximum, db.WorkstationNumber));
+            _dbName.Text = db.Name;
+            _dbNameTouched = true;
+        }
+
         private DbProfile NewDbFromFields() => new DbProfile
         {
             Name = _dbName.Text.Trim(), Server = _server.Text.Trim(), Database = _database.Text.Trim(),
@@ -697,7 +735,9 @@ namespace ProbablyTheLatest
                 var color = Color.DimGray;
                 if (PendingConfigFiles.TryGetValue(file, out var pending))
                 {
-                    status = "saved from " + pending + " when you click Save";
+                    status = _template != null && pending.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase)
+                        ? "from the export file, copied to this PC when you click Save"
+                        : "saved from " + pending + " when you click Save";
                     color = Color.ForestGreen;
                 }
                 else if (saved != null && File.Exists(saved))
@@ -784,7 +824,7 @@ namespace ProbablyTheLatest
 
         private QaEnvironment Build()
         {
-            var env = _original == null ? new QaEnvironment() : Clone(_original);
+            var env = _original != null ? Clone(_original) : _template != null ? Clone(_template) : new QaEnvironment();
             env.Name = _name.Text.Trim();
             env.Product = _product.SelectedItem as string ?? "";
             env.Version = _version.Text.Trim();
