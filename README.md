@@ -1,5 +1,7 @@
 # ProbablyTheLatest
 
+**Download the newest setup:** https://github.com/Madeleine-Erasmus/ProbablyTheLatest-releases/releases/latest/download/ProbablyTheLatest.msi
+
 Switches a QA PC between Arch environments, for example Zimra 27.20 and AGT 27.20, without the
 interactive Bridge install:
 
