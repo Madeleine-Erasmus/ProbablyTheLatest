@@ -1,13 +1,21 @@
 name: Build setup package
 
 # Every push builds the app and ProbablyTheLatest.msi. Download it from the run's "Artifacts".
-# Pushing a tag like v1.2 also attaches the MSI to a GitHub release.
+# A GitHub release with the MSI is made when:
+#   - a tag like v1.2 is pushed, or
+#   - a commit on main has [release] in its message (release v1.0.<run>), or
+#   - the workflow is run by hand (Actions > Build setup package > Run workflow) with "Create a release" ticked.
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Create a release with the MSI
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -44,8 +52,15 @@ jobs:
           name: ProbablyTheLatest-${{ env.VERSION }}
           path: out/*.msi
 
-      - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Release
+        if: >-
+          startsWith(github.ref, 'refs/tags/v') ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')) ||
+          (github.event_name == 'workflow_dispatch' && inputs.release)
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', env.VERSION) }}
+          name: ProbablyTheLatest ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
           files: out/*.msi

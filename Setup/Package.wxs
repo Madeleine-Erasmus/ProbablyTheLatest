@@ -1,7 +1,9 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!--
     Installs ProbablyTheLatest for everyone on the PC in C:\Program Files\ProbablyTheLatest, with a Start
-    menu shortcut. A newer version replaces the old one. Personal settings stay in %LOCALAPPDATA%.
+    menu shortcut. Running a newer MSI upgrades the installed one in place (MajorUpgrade: Windows removes the old files and
+    installs the new ones in one go, no separate uninstall). Personal settings stay in %LOCALAPPDATA% and are never touched.
+    The version is 1.0.<run number>, so every build is newer than the one before.
     Keep the UpgradeCode the same forever, or new versions install next to old ones.
   -->
   <Package Name="ProbablyTheLatest"

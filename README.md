@@ -54,9 +54,14 @@ copy. **Open config folder** on the Switch tab opens Arch's, the service control
 ## Setup package
 
 Every push to GitHub builds `ProbablyTheLatest-1.0.<run>.msi` (`.github/workflows/build.yml`). Open the run under the
-repo's **Actions** tab and download it from **Artifacts**. Pushing a tag such as `v1.1` also attaches the MSI to a GitHub
-release. The MSI installs to `C:\Program Files\ProbablyTheLatest` with a Start menu shortcut, and a newer MSI replaces an
-older one. To build it yourself on Windows: build the app in Release, then
+repo's **Actions** tab and download it from **Artifacts**.
+
+To make a GitHub release with the MSI: run the workflow by hand (**Actions > Build setup package > Run workflow**, tick
+"Create a release"), push a tag such as `v1.1`, or push a commit to main with `[release]` in its message.
+
+The MSI installs to `C:\Program Files\ProbablyTheLatest` with a Start menu shortcut. Installing a newer MSI upgrades the
+installed one in place: no uninstall first, and settings, environments, saved config files and local builds (all in
+`%LOCALAPPDATA%\ProbablyTheLatest`) stay as they are. Close the app before upgrading. To build it yourself on Windows: build the app in Release, then
 `dotnet build Setup\ProbablyTheLatest.Setup.wixproj -c Release`.
 
 ## Local builds
