@@ -59,6 +59,11 @@ repo's **Actions** tab and download it from **Artifacts**.
 To make a GitHub release with the MSI: run the workflow by hand (**Actions > Build setup package > Run workflow**, tick
 "Create a release"), push a tag such as `v1.1`, or push a commit to main with `[release]` in its message.
 
+Each release is also published to the public repo `Madeleine-Erasmus/ProbablyTheLatest-releases`, so anyone can download it
+without a GitHub account: https://github.com/Madeleine-Erasmus/ProbablyTheLatest-releases/releases/latest/download/ProbablyTheLatest.msi
+is always the newest. That needs the `RELEASES_TOKEN` secret on this repo: a fine-grained token with "Contents: Read and
+write" on the public repo only.
+
 The MSI installs to `C:\Program Files\ProbablyTheLatest` with a Start menu shortcut. Installing a newer MSI upgrades the
 installed one in place: no uninstall first, and settings, environments, saved config files and local builds (all in
 `%LOCALAPPDATA%\ProbablyTheLatest`) stay as they are. Close the app before upgrading. To build it yourself on Windows: build the app in Release, then

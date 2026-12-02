@@ -23,6 +23,10 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      # A token that can write releases to the public repo below. Without it only the private release is made.
+      RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+      PUBLIC_REPO: Madeleine-Erasmus/ProbablyTheLatest-releases
     steps:
       - uses: actions/checkout@v4
 
@@ -64,3 +68,27 @@ jobs:
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           files: out/*.msi
+
+      # The same MSI in the public repo, so anyone can download it without a GitHub account. It also goes up as
+      # ProbablyTheLatest.msi, so .../releases/latest/download/ProbablyTheLatest.msi is always the newest.
+      - name: Copy for the public release
+        if: env.RELEASES_TOKEN != '' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')) || (github.event_name == 'workflow_dispatch' && inputs.release))
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force public | Out-Null
+          Copy-Item out/*.msi public/
+          Copy-Item (Get-ChildItem out/*.msi | Select-Object -First 1).FullName public/ProbablyTheLatest.msi
+
+      - name: Public release
+        if: env.RELEASES_TOKEN != '' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')) || (github.event_name == 'workflow_dispatch' && inputs.release))
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.PUBLIC_REPO }}
+          token: ${{ env.RELEASES_TOKEN }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', env.VERSION) }}
+          name: ProbablyTheLatest ${{ env.VERSION }}
+          body: |
+            Setup package for ProbablyTheLatest ${{ env.VERSION }}.
+            Download ProbablyTheLatest.msi below and run it. A newer version upgrades the installed one in place; settings are kept.
+          make_latest: true
+          files: public/*.msi
